@@ -1,4 +1,5 @@
 import { MAX_STROKES } from '../config.js';
+import { simplify } from './simplify.js';
 
 // Choose a split that maximizes the variance between dark and light classes.
 function threshold(gray) {
@@ -59,36 +60,6 @@ function contours(mask, w, h) {
       loops.push({ points, area: Math.abs(area) / 2 });
     }
   return loops;
-}
-
-// Iterative Douglas-Peucker with a closed seam.
-function simplify(points, tol) {
-  const pts = [...points, points[0]],
-    keep = new Set([0]),
-    stack = [[0, points.length]];
-  while (stack.length) {
-    const [a, b] = stack.pop(),
-      [x, y] = pts[a],
-      dx = pts[b][0] - x,
-      dy = pts[b][1] - y;
-    let far = -1,
-      err = tol ** 2;
-    for (let i = a + 1; i < b; i++) {
-      const u = pts[i][0] - x,
-        v = pts[i][1] - y;
-      const t = Math.max(0, Math.min(1, (u * dx + v * dy) / (dx * dx + dy * dy || 1)));
-      const d = (u - t * dx) ** 2 + (v - t * dy) ** 2;
-      if (d > err) {
-        far = i;
-        err = d;
-      }
-    }
-    if (far >= 0) {
-      keep.add(far);
-      stack.push([a, far], [far, b]);
-    }
-  }
-  return points.filter((_, i) => keep.has(i));
 }
 
 /** Extract separate silhouette and hole boundaries from grayscale pixels. */

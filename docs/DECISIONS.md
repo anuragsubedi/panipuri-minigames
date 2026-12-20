@@ -275,3 +275,9 @@ Append-only. Each entry: context, decision, why, consequences. Supersede rather 
 - Keep all six musical scenes under Phase. Query links select a scene on a static host. Use the Web Audio clock after sound activation and a shared impact schedule for motion and sound.
 - Double Pendulum starts with a nearly identical pair. Dragging a joint sets new initial conditions for both. Interaction references include myPhysicsLab’s [draggable pendulum](https://www.myphysicslab.com/pendulum/double-pendulum-en.html) and [side-by-side comparison](https://www.myphysicslab.com/pendulum/compare-double-pendulum-en.html).
 - LoopSketch uses the existing Nepal boundary (D-035) and local silhouette extraction. Keep the photo-derived grayscale buffer, line geometry, spectra and playback separate. Limit complex images to 16 contours and show a warning. No new runtime packages.
+
+## D-037 · Trace photos as edges, retain silhouette mode
+
+- **Date** 2026-12-20
+- Default photo tracing follows edges with local thresholds to preserve weaker changes in brightness. Keep the existing threshold-based contour extractor for high-contrast silhouettes.
+- For an open stroke, mirror the return path internally so the Fourier signal stays periodic. Draw only the outward half. No new runtime dependencies or network requests during tracing.

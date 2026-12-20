@@ -1,6 +1,7 @@
-import { SECONDS } from './config.js';
+import { SAMPLES, SECONDS } from './config.js';
 import { analyze, approximate } from './state/fourier.js';
 import { trace } from './state/trace.js';
+import { photoEdges } from './state/photo-edges.js';
 import { paint } from './ui/draw.js';
 import { nepal, pixels } from './source.js';
 const $ = (id) => document.getElementById(id);
@@ -28,7 +29,7 @@ function reconstruct() {
 }
 function load(outlines, message) {
   paths = outlines;
-  spectra = paths.map((path) => analyze(path));
+  spectra = paths.map(({ points, closed }) => analyze(points, SAMPLES, closed));
   $('strokes').textContent = paths.length + ' stroke' + (paths.length === 1 ? '' : 's');
   $('source').textContent = photo ? 'Your photo' : 'Nepal';
   $('example').setAttribute('aria-pressed', !photo);
@@ -43,14 +44,17 @@ function load(outlines, message) {
 }
 function clean() {
   const { gray, w, h } = photo;
-  const { paths, busy } = trace(gray, w, h, +$('smooth').value);
+  const smoothing = +$('smooth').value;
+  const silhouette = $('trace-mode').value === 'silhouette';
+  const result = silhouette ? trace(gray, w, h, smoothing) : photoEdges(gray, w, h, smoothing);
+  const strokes = silhouette ? result.paths.map((points) => ({ points, closed: true })) : result.strokes;
   load(
-    paths,
-    !paths.length
-      ? 'No distinct outline. Reduce Simplify or use a clearer silhouette.'
-      : busy
-        ? 'Busy image. Showing the largest outlines. Increase Simplify to remove small details.'
-        : 'Pale lines show the trace. Add circles to follow its finer details.',
+    strokes,
+    !strokes.length
+      ? 'No clear lines. Lower Simplify, switch trace mode, or try a sharper photo.'
+      : result.busy
+        ? 'Showing the strongest lines. Raise Simplify or crop the photo around your subject.'
+        : 'Pale lines preview the trace. Use Simplify to remove small details.',
   );
 }
 async function source(file) {
@@ -59,9 +63,17 @@ async function source(file) {
   try {
     const data = file ? await pixels(file) : await nepal();
     if (id !== request) return;
+    if (file && !photo && +$('count').value === 5) {
+      $('count').value = 64;
+      $('count').labels[0].querySelector('output').value = 64;
+    }
     photo = file ? data : null;
     if (photo) clean();
-    else load(data, 'Add circles to bring the blue line closer to Nepal’s outline.');
+    else
+      load(
+        data.map((points) => ({ points, closed: true })),
+        'Add circles to bring the blue line closer to Nepal’s outline.',
+      );
   } catch {
     if (id === request)
       $('status').textContent = file
@@ -81,13 +93,18 @@ for (const [button, input] of [
   };
 }
 $('example').onclick = () => source();
+$('trace-mode').onchange = () => {
+  if (photo) clean();
+};
 for (const id of ['smooth', 'count', 'speed'])
   $(id).oninput = (e) => {
     const control = e.target;
     control.labels[0].querySelector('output').value = control.value + (id === 'speed' ? '×' : '');
-    if (id === 'smooth' && photo) clean();
     if (id === 'count') reconstruct();
   };
+$('smooth').onchange = () => {
+  if (photo) clean();
+};
 $('play').onclick = () => {
   if (progress === 1) progress = 0;
   playing = !playing;

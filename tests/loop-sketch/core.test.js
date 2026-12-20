@@ -55,3 +55,21 @@ test('a hollow silhouette keeps its hole, with both strokes closed at replay end
     ).every((t) => t.progress === 1 && !t.active),
   );
 });
+
+test('open Fourier strokes draw once and end at their far endpoint', () => {
+  const points = [
+    [12, 20],
+    [27, 21],
+    [40, 42],
+    [56, 22],
+  ];
+  const spectrum = analyze(points, 1024, false);
+  const model = approximate(spectrum, 1023);
+  const length = Math.hypot(15, 1) + Math.hypot(13, 21) + Math.hypot(16, 20);
+  assert.ok(Math.abs(model.length - length) < 1e-8);
+  assert.equal(model.points.length, 512);
+  const near = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]) < 1e-8;
+  assert.ok(near(tip(model, 0), points[0]));
+  assert.ok(near(tip(model, 1), points.at(-1)));
+  assert.ok(near(tip(model, 0.5), model.points[256]));
+});

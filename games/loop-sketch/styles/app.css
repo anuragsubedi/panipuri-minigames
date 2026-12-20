@@ -96,6 +96,19 @@ section label {
   font-size: 14px;
   font-weight: 600;
 }
+.trace-mode {
+  align-items: center;
+  margin-bottom: 10px;
+}
+.trace-mode select {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--fg);
+  font: inherit;
+}
 input {
   accent-color: #388bbc;
 }

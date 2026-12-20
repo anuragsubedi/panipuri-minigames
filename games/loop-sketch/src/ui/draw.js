@@ -7,13 +7,18 @@ export function paint(canvas, paths, models, fraction, preview, showCircles) {
     d = w / canvas.clientWidth;
   g.clearRect(0, 0, w, h);
   if (!paths.length) return;
-  const flat = paths.flat(),
-    xs = flat.map((p) => p[0]),
-    ys = flat.map((p) => p[1]);
-  const left = Math.min(...xs),
-    right = Math.max(...xs),
-    top = Math.min(...ys),
-    bottom = Math.max(...ys);
+  let left = Infinity,
+    right = -Infinity,
+    top = Infinity,
+    bottom = -Infinity;
+  for (const { points } of paths) {
+    for (const [x, y] of points) {
+      left = Math.min(left, x);
+      right = Math.max(right, x);
+      top = Math.min(top, y);
+      bottom = Math.max(bottom, y);
+    }
+  }
   const scale = Math.min(
     (0.79 * w) / (right - left || 1),
     Math.max(1, h - 84 * d) / (bottom - top || 1),
@@ -34,12 +39,12 @@ export function paint(canvas, paths, models, fraction, preview, showCircles) {
     g.strokeStyle = color;
     g.stroke();
   }
-  if (preview) for (const path of paths) stroke(path, '#8daac578', 1.3, true);
+  if (preview) for (const { points, closed } of paths) stroke(points, '#8daac578', 1.3, closed);
   const clocks = timeline(models, fraction);
   models.forEach((model, i) => {
     const { progress, active } = clocks[i];
     if (!active && !progress) return;
-    const points = model.points.slice(0, 1 + Math.floor(progress * model.points.length));
+    const points = model.points.slice(0, Math.ceil(progress * model.points.length));
     const pen = tip(
       model,
       progress,
@@ -64,8 +69,10 @@ export function paint(canvas, paths, models, fraction, preview, showCircles) {
         : null,
     );
     points.push(pen);
-    stroke(points, '#44bbff28', 8, false);
-    stroke(points, '#88daff', 2.4, false);
+    if (points.length > 1) {
+      stroke(points, '#44bbff28', 8, false);
+      stroke(points, '#88daff', 2.4, false);
+    }
     if (active) {
       g.fillStyle = '#ffe197';
       g.beginPath();

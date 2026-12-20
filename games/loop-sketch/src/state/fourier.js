@@ -46,10 +46,13 @@ function transform(points, direction) {
   return out;
 }
 
-/** Convert a closed polyline to a center and signed rotating vectors. */
-export function analyze(points, n = SAMPLES) {
+/** Convert a polyline to a center and signed rotating vectors. */
+export function analyze(points, n = SAMPLES, closed = true) {
   if (n < 2 || n & (n - 1)) throw Error('Use a power of two');
-  const { samples, length } = resample(points, n);
+  // An open stroke returns along itself in the periodic signal. Only draw its outward half.
+  const periodic = closed ? points : [...points, ...points.slice(1, -1).reverse()];
+  const { samples, length } = resample(periodic, n);
+  const span = closed ? 1 : 0.5;
   const [center, ...terms] = transform(samples, -1).map(([x, y], i) => ({
     x: x / n,
     y: y / n,
@@ -58,22 +61,22 @@ export function analyze(points, n = SAMPLES) {
     index: i,
   }));
   terms.sort((a, b) => b.r - a.r);
-  return { center, terms, length, n, samples };
+  return { center, terms, length: length * span, span, n, samples };
 }
 
 /** Build only the selected reconstruction. Keep the original spectrum unchanged. */
-export function approximate({ center, terms, length, n }, count) {
+export function approximate({ center, terms, length, span, n }, count) {
   const chosen = terms.slice(0, count);
   const bins = Array(n).fill([0, 0]);
   for (const v of [center, ...chosen]) bins[v.index] = [v.x, v.y];
-  return { center, chosen, length, points: transform(bins, 1) };
+  return { center, chosen, length, span, points: transform(bins, 1).slice(0, n * span) };
 }
 
 /** Evaluate the pen at a fraction of one stroke, optionally visiting its circles. */
-export function tip({ center, chosen }, fraction, visit) {
+export function tip({ center, chosen, span }, fraction, visit) {
   let { x, y } = center;
   for (const v of chosen) {
-    const a = TAU * v.k * fraction,
+    const a = TAU * v.k * fraction * span,
       c = Math.cos(a),
       s = Math.sin(a);
     const u = x + c * v.x - s * v.y,

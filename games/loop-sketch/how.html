@@ -41,15 +41,17 @@
 
       <h2>From a photo to a line</h2>
       <p>
-        Choose a photo or open the camera. The browser makes a small grayscale copy, separates light and
-        dark regions and walks their edges. Simplify removes noise and small bends. Use a silhouette
-        against a contrasting background for the clearest result. Photos stay on this device.
+        Choose a photo or open the camera. Photo edges smooths the grayscale image and follows connected
+        changes in brightness. Thresholds adapt across the photo so subtler lines, such as palm creases,
+        can survive beside stronger edges. Use Silhouette for a solid shape on a plain, contrasting
+        background. Raise Simplify to suppress texture, or lower it to keep finer lines. Photos stay on
+        this device.
       </p>
       <h2>From a line to circles</h2>
       <p>
         The pale line is the trace. Each stroke gets 1,024 evenly spaced samples. A Fourier transform
         turns these into rotating vectors ordered by size. Their sum places the gold pen at the end of
-        the chain. It lifts between outlines.
+        the chain. It lifts between strokes, including open lines.
       </p>
       <p>
         Circles changes how many vectors draw each stroke. Draw speed controls only the playback clock.
