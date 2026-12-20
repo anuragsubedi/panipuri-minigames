@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>How LoopSketch works · panipuri</title>
+    <meta
+      name="description"
+      content="Draw Nepal or a photo with rotating circles. Add circles to sharpen the outline."
+    />
+    <link rel="stylesheet" href="../../shared/styles/tokens.css" />
+    <link rel="stylesheet" href="../../shared/styles/base.css" />
+    <link rel="stylesheet" href="../../shared/styles/doc.css" />
+    <style>
+      body {
+        --doc-accent: #e0861a;
+        --doc-accent-2: #2a7fd0;
+      }
+      @media (prefers-color-scheme: dark) {
+        body {
+          --doc-accent: #ffb547;
+          --doc-accent-2: #82c8ff;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="../../"><span class="brand__mark" aria-hidden="true"></span>panipuri</a>
+      <span class="topbar__sep" aria-hidden="true">/</span>
+      <a class="topbar__title" href="./">LoopSketch</a>
+      <span class="topbar__how">How it works</span>
+    </header>
+
+    <main class="doc">
+      <h1>How LoopSketch works</h1>
+      <p class="doc__lede">
+        Draw Nepal or a photo with rotating circles. Add circles to sharpen the outline.
+      </p>
+      <a class="doc__play" href="./">Open LoopSketch</a>
+
+      <h2>From a photo to a line</h2>
+      <p>
+        Choose a photo or open the camera. The browser makes a small grayscale copy, separates light and
+        dark regions and walks their edges. Simplify removes noise and small bends. Use a silhouette
+        against a contrasting background for the clearest result. Photos stay on this device.
+      </p>
+      <h2>From a line to circles</h2>
+      <p>
+        The pale line is the trace. Each stroke gets 1,024 evenly spaced samples. A Fourier transform
+        turns these into rotating vectors ordered by size. Their sum places the gold pen at the end of
+        the chain. It lifts between outlines.
+      </p>
+      <p>
+        Circles changes how many vectors draw each stroke. Draw speed controls only the playback clock.
+        Pause and move the progress slider to inspect a detail.
+      </p>
+      <h2>Map credit</h2>
+      <p>
+        Nepal boundary from the Survey Department of Nepal,
+        <a href="https://data.humdata.org/dataset/cod-ab-npl">OCHA HDX COD-AB v02 (2024)</a>,
+        <a href="https://creativecommons.org/licenses/by/3.0/igo/">CC BY 3.0 IGO</a>. Adapted from Pin
+        Drop’s map by scaling and resampling the national outline.
+      </p>
+    </main>
+  </body>
+</html>

@@ -9,7 +9,8 @@
 - **Beatween v0.1** — shipped (binaural beats tool, was "Drift"). Audio graph verified via an AudioContext probe (oscillators match L/R; noise loop; suspend on pause); layout verified at 375×667, ~426×826, 740×360 landscape and desktop, light + dark. **Not verified by ear**: needs a headphone listen.
 - **Orbit v0.2** — shipped and live (real units + clock, heaviest-bodies list, Solar system preset, zoom, saves; D-030). Gravity sandbox toy. Verified at 375×667, 740×360 landscape and 1280×800, light + dark; drag-launch, preview, select/delete, presets; 61 fps with 30 bodies (physics ≈ 0.3 ms/frame at 8×). Touch drag and pinch tested with synthetic pointer events only: **needs a real-phone try**.
 - **How it works** pages for all four games (`games/<name>/how.html`, D-031).
-- 141 tests passing (`npm test`).
+- **Phase and LoopSketch** — in review on `phase-cloud` (D-036). Next check camera capture, touch interaction and sound on a phone before release.
+- 144 tests passing (`npm test`).
 - `README.md` + `start.command` for non-technical players.
 - **Live site:** https://anuragsubedi.github.io/panipuri-minigames/. GitHub Pages serves the **`live`** branch (release branch, D-025); every push publishes.
 
@@ -107,3 +108,8 @@ Open repo-wide questions (user's call):
 
 ### 2026-10-28 — Light Speed Roads spec filed
 - User supplied a spec for a new toy, **Light Speed Roads** (road networks light up area by area at a configurable speed; shared engine + standalone host + Nepal Atlas Roads view; Nepal v0.1, US v0.2, India/China v0.3). Filed verbatim as `docs/specs/games/light-speed-roads.md` and linked from `docs/specs/README.md` as an unranked proposal. Nothing implemented; no D-number yet (its §15 requires a critique and a residency decision first). The build happens in a separate session.
+
+### 2026-12-20 — Phase and LoopSketch
+
+- Added two Toys cards, six shareable Phase scenes with tap-to-change rhythms and draggable double pendulum, and LoopSketch with Nepal and local image tracing. Review branch only.
+- Ran the Node suite and headless Chromium under `/panipuri-minigames/` at 375×667 and 1280×800. Checked hub links, picker and direct routes, synthetic touch, audio buffers, Nepal detail, a flower JPEG, separate shapes and a blank image. No HTTP requests during photo processing. Physical phone camera and listening tests remain open.

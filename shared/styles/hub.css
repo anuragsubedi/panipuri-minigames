@@ -129,6 +129,20 @@ a.game-tile:hover {
   opacity: 0.7;
 }
 
+.game-tile__art--phase {
+  background:
+    radial-gradient(circle at 50% 50%, #fff4b4 3%, transparent 3.6%),
+    repeating-radial-gradient(ellipse 38% 40% at center, transparent 0 15%, #130e2a 16% 24%),
+    radial-gradient(ellipse 40% 48%, #ffcf55, #fd477c 48%, #7534ef 85%, #130e2a 96%);
+}
+.game-tile__art--loop-sketch {
+  background:
+    radial-gradient(circle at 66% 31%, #ffe18a 2%, transparent 2.5%),
+    radial-gradient(circle at 61% 42%, transparent 11%, #8addff 11.5% 12%, transparent 12.5%),
+    radial-gradient(circle at 45% 54%, transparent 21%, #66bbef 21.5% 22%, transparent 22.5%),
+    linear-gradient(145deg, #162e50, #081221);
+}
+
 .hub__how {
   margin-top: 48px;
   color: var(--muted);

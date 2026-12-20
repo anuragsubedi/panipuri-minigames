@@ -11,6 +11,8 @@ Small, quick games you play in your web browser. Each one takes about a minute.
 | **Pin Drop**   | You get a place name, like a capital, a city or a famous landmark. Drop a pin where you think it is on a blank map (the world, India or Nepal) and see how far off you were. |
 | **Beatween**   | Not a game: a calm tone generator. Each ear gets its own tone, and you hear a slow "beat" between them. Use headphones. |
 | **Orbit**      | Not a game: a toy solar system. Start from our real Solar system or a made-up one, fling planets, speed up time and watch orbits wobble, crash or fly away. Pinch to zoom. You can save a system and come back to it. |
+| **Phase** | Six musical scenes. Change rhythms or release paired pendulums. |
+| **LoopSketch** | Trace photos locally and redraw them with Fourier circles. |
 
 ---
 

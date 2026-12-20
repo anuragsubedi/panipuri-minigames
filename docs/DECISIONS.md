@@ -268,3 +268,10 @@ Append-only. Each entry: context, decision, why, consequences. Supersede rather 
 - **Switching map** keeps the topic when the new map has it, else uses that map's first topic.
 - **Data quality rules for Nepal places:** a hit must lie in the stated district (border places list extra districts; border summits and the Koshi Barrage skip the check) and must not be a business named after the place (OSM had a café "…Boudhanath", a dental clinic "Kakrebihar", a shop "Malikarjun"). Rivers and lakes come from the HOT OSM waterways export on HDX by exact OSM names, because Nominatim returns only part of a long river; each river's district list was checked by hand. A few points come from Wikidata items (CC0) where OSM lacks the place. Places without trustworthy coordinates stay out of the packs, marked `"todo"` in the source list, rather than being typed from memory.
 - **"Right on it"** now means within a tenth of the pack's score scale (capped at 25 km): 7.5 km in Nepal.
+
+## D-036 · Phase and LoopSketch as separate toys
+
+- **Date** 2026-12-20
+- Keep all six musical scenes under Phase. Query links select a scene on a static host. Use the Web Audio clock after sound activation and a shared impact schedule for motion and sound.
+- Double Pendulum starts with a nearly identical pair. Dragging a joint sets new initial conditions for both. Interaction references include myPhysicsLab’s [draggable pendulum](https://www.myphysicslab.com/pendulum/double-pendulum-en.html) and [side-by-side comparison](https://www.myphysicslab.com/pendulum/compare-double-pendulum-en.html).
+- LoopSketch uses the existing Nepal boundary (D-035) and local silhouette extraction. Keep the photo-derived grayscale buffer, line geometry, spectra and playback separate. Limit complex images to 16 contours and show a warning. No new runtime packages.

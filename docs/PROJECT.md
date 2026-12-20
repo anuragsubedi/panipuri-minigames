@@ -121,3 +121,12 @@ Intro ──▶ [ Ready ──▶ Flash ──▶ Guess ──▶ Round result ]
 ### Out of scope for v0.1
 
 Shapes other than dots, colored distractors, timed streak mode, persistence.
+
+## Phase and LoopSketch · toys for review
+
+| Toy | Start | Explore |
+| --- | --- | --- |
+| Phase | Resonance, muted | Tap a moving element to change its rhythm. Switch scenes or drag a double pendulum joint and release it. |
+| LoopSketch | Nepal outline | Trace a local photo, adjust the circle count and replay at different speeds. |
+
+Both are open-ended, with no rounds, scores or difficulty levels. No uploads, accounts, or server processing. Photo tracing targets silhouettes and high contrast, with no semantic object recognition.

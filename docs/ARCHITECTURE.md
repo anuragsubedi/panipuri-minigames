@@ -307,3 +307,8 @@ Rules:
 - Game-specific code (Hue Recall's color math, slider, swatch) stays inside its game.
 - Code moves to `shared/` only once a second game actually needs it — don't pre-share speculatively, and never copy-paste between games.
 - Changing a shared module means re-checking **every** game that uses it (tests + a quick browser play).
+
+## Musical and drawing toys (D-036)
+
+- `games/phase/src/` — `config.js` defines scene routes and defaults. `main.js` coordinates projection, drawing, pointer input and playback. `state/physics.js` integrates the double pendulum and records note crossings. `sound.js` synthesizes impact buffers. `ui/sphere.js` renders cached bead textures.
+- `games/loop-sketch/src/` — `source.js` decodes local files or samples the focus path in `games/pin-drop/data/maps/nepal.json`. `state/trace.js` converts grayscale into separate outlines. `state/fourier.js` handles resampling, FFT, reconstruction and per-stroke clocks. `main.js` binds controls and passes the selected strokes to `ui/draw.js`. Only source or simplification changes repeat analysis.

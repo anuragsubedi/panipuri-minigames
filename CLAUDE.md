@@ -10,6 +10,8 @@ A collection of small, self-contained browser minigames built with **vanilla HTM
 | Nepal Atlas — interactive school atlas (tool) | `games/nepal-atlas/` (planned) | spec only (`docs/specs/games/nepal-atlas.md`); next goal |
 | Beatween — binaural beats generator (tool) | `games/beatween/` | v0.1 shipped |
 | Orbit — gravity sandbox (toy) | `games/orbit/` | v0.1 shipped |
+| Phase — musical motion (toy) | `games/phase/` | in review |
+| LoopSketch — Fourier drawing (toy) | `games/loop-sketch/` | in review |
 
 ## Who reads what
 

@@ -1,0 +1,150 @@
+main {
+  width: min(960px, 100%);
+  margin: auto;
+  padding: 0 16px 24px;
+}
+.stage {
+  position: relative;
+  border-radius: 22px;
+  overflow: hidden;
+  background:
+    radial-gradient(#82b8ff20 1px, transparent 1px) center/18px 18px,
+    radial-gradient(ellipse, #15283e, #0a1221);
+  color: #eaf6ff;
+}
+canvas {
+  width: 100%;
+  height: clamp(275px, 54dvh, 600px);
+  display: block;
+}
+.badge,
+.key {
+  position: absolute;
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  left: 16px;
+  font-size: 14px;
+}
+.badge {
+  top: 15px;
+  font-weight: 650;
+}
+.key {
+  bottom: 6px;
+}
+.key label {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  min-height: 38px;
+  cursor: pointer;
+}
+#strokes {
+  font-size: 12px;
+  font-weight: 450;
+  color: #aac4de;
+}
+section {
+  max-width: 720px;
+  margin: 16px auto;
+}
+.sources,
+.settings,
+.transport {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.sources button,
+.settings div {
+  flex: 1;
+  min-width: 0;
+}
+button {
+  border-radius: 14px;
+  min-height: 44px;
+  border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+  color: var(--fg);
+  background: var(--bg);
+  cursor: pointer;
+  padding: 6px 14px;
+  font-weight: 600;
+  font-size: 14px;
+}
+button[aria-pressed='true'],
+#play {
+  background: #92daff;
+  color: #092237;
+  border-color: transparent;
+}
+button:hover {
+  filter: brightness(0.92);
+}
+button:disabled {
+  opacity: 0.5;
+}
+#play {
+  min-width: 84px;
+}
+.settings {
+  gap: 28px;
+}
+section label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 14px;
+  font-weight: 600;
+}
+input {
+  accent-color: #388bbc;
+}
+input[type='range'] {
+  width: 100%;
+  min-width: 0;
+  cursor: pointer;
+  height: 34px;
+}
+output {
+  font-variant-numeric: tabular-nums;
+}
+.transport {
+  margin-top: 8px;
+}
+.transport button {
+  white-space: nowrap;
+}
+p {
+  font-size: 14px;
+  color: var(--muted);
+  margin: 12px 0 16px;
+  line-height: 1.4;
+}
+@media (max-width: 540px) {
+  canvas {
+    height: clamp(245px, 44dvh, 410px);
+  }
+  .topbar {
+    gap: 6px;
+    font-size: 14px;
+    padding-block: 14px;
+  }
+  button {
+    padding: 6px 8px;
+  }
+  .sources {
+    gap: 6px;
+  }
+  .sources button {
+    flex: auto;
+  }
+  .settings {
+    gap: 18px;
+  }
+  main {
+    padding-inline: 12px;
+  }
+  .sources button {
+    font-size: 13px;
+  }
+}
