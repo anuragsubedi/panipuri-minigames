@@ -2,7 +2,7 @@
  * Pieces → dominoes. A layout is a short list of pieces (lines, pictures, towers, balls); this turns
  * it into every single domino, support block and ball, in a fixed order. Pure.
  */
-import { DOMINO, FIELD, FINISHES, LIMITS } from '../config.js';
+import { DOMINO, FIELD, FINISHES, LIMITS, PHYSICS } from '../config.js';
 import { ROOM, groundAt } from '../room.js';
 import { decksFor, postsFor, settleHeights } from './bridge.js';
 import { colorAt, paletteHex } from './color.js';
@@ -10,13 +10,14 @@ import { rotate } from './math.js';
 import { createOccupancy } from './occupancy.js';
 import { spotsAlong } from './path.js';
 import { cellAt } from './pictures.js';
+import { stackOf, treeOf } from './stacks.js';
 
 /**
  * @typedef {{x, y, z, yaw, s, flat: boolean, c1: string, c2: string, piece: string}} Domino
  *   (x, y, z) is the middle of its base; c2 is the face that ends up on top after it falls.
  */
 
-const EXPANDERS = { path: expandPath, field: expandField, tower: expandTower, ball: expandBall };
+const EXPANDERS = { path: expandPath, field: expandField, tower: expandTower, stack: expandStack, tree: expandTree, ball: expandBall };
 
 /** @returns an empty expansion that pieces can be added to */
 export function emptyScene() {
@@ -92,7 +93,7 @@ function expandField(piece, scene, part, room) {
   }
   for (let c = 0; c < cols; c++) {
     for (let r = 0; r < rows; r++) {
-      const v = cellAt(cells, r * cols + c);
+      const at = r * cols + c, v = cellAt(cells, piece.flip ? cells.length - 1 - at : at);
       put(((rows - 1) / 2 - r) * FIELD.lane, -half + c * FIELD.step, v > 0 ? colors[v - 1] : blank);
     }
   }
@@ -106,13 +107,36 @@ function expandTower(piece, scene, part, room) {
     const add = (lx, dy, flat, k) => {
       const [dx, dz] = rotate(lx, 0, piece.rot);
       const c = colorAt(piece.color, piece.color.scheme === 'stripe' ? l * 5 : l * 3 + k, piece.levels * 3);
-      part.dominoes.push({ x: piece.x + dx, y: y + dy, z: piece.z + dz, yaw: piece.rot + (flat ? Math.PI / 2 : 0), s: 1, flat, light: true, c1: c, c2: c, m, piece: piece.id });
+      part.dominoes.push({ x: piece.x + dx, y: y + dy, z: piece.z + dz, yaw: piece.rot + (flat ? Math.PI / 2 : 0), s: 1, flat, mass: stackMass(l), c1: c, c2: c, m, piece: piece.id });
     };
     add(-0.26, 0, false, 0);
     add(0.26, 0, false, 1);
     add(0, DOMINO.h, true, 2);
   }
   if (part.dominoes.slice(0, 2).some((d) => scene.occ.hit(d))) { part.skipped += part.dominoes.length; part.dominoes = []; }
+}
+
+/** How heavy a stacked domino is, compared with a loose one. */
+const stackMass = (l) => Math.max(PHYSICS.stack.least, PHYSICS.stack.mass * PHYSICS.stack.storey ** l);
+
+/** Walls, pyramids and blocks stand or fall as one, so they need a clear, level place. */
+function expandStack(piece, scene, part, room) {
+  const base = groundAt(piece.x, piece.z), m = finishOf(piece), list = stackOf(piece.kind, piece.levels);
+  for (const q of list) {
+    const [dx, dz] = rotate(q.x, q.z, piece.rot);
+    const c = colorAt(piece.color, piece.color.scheme === 'stripe' ? q.l * 5 : Math.round((q.l / piece.levels) * 90 + (piece.color.scheme === 'rainbow' ? q.u * 12 : 0)), 90);
+    part.dominoes.push({ x: piece.x + dx, y: base + q.y, z: piece.z + dz, yaw: piece.rot + q.yaw, s: 1, flat: q.flat, ...(q.lead ? {} : { mass: q.l || q.flat ? stackMass(q.l) : 0.99 }), c1: c, c2: c, m, piece: piece.id });
+  }
+  if (list.length > room || part.dominoes.some((d) => d.y === base && (!restsOn(d, base) || scene.occ.hit(d)))) { part.skipped += list.length; part.dominoes = []; }
+}
+
+function expandTree(piece, scene, part, room) {
+  const y = groundAt(piece.x, piece.z), m = finishOf(piece);
+  for (const q of treeOf(piece.levels)) {
+    const [dx, dz] = rotate(q.x, q.z, piece.rot), c = colorAt(piece.color, Math.round(q.u * 89), 90);
+    const d = { x: piece.x + dx, y, z: piece.z + dz, yaw: piece.rot + q.yaw, s: 1, flat: false, c1: c, c2: c, m, piece: piece.id };
+    if (part.dominoes.length >= room || !restsOn(d, y) || scene.occ.hit(d)) part.skipped++; else part.dominoes.push(d);
+  }
 }
 
 function expandBall(piece, scene, part) {

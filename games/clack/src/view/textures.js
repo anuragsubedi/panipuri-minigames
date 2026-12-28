@@ -61,18 +61,17 @@ export function wood(size, smoothness, { planks, tones, seed, seam = 0.35, joint
 export function rug(size, smoothness) {
   const t = sheet(size, (g) => {
     const r = dice(8), S = size;
-    const bands = [['#8f2f2a', 0], ['#e9dcc2', 0.045], ['#27506a', 0.07], ['#e9dcc2', 0.135], ['#b8452f', 0.155]];
+    const bands = [['#5d4a45', 0], ['#cdbfa9', 0.04], ['#46626b', 0.058], ['#cdbfa9', 0.13], ['#b7a68f', 0.145]];
     for (const [c, k] of bands) { g.fillStyle = c; g.fillRect(k * S, k * S, S * (1 - 2 * k), S * (1 - 2 * k)); }
-    g.fillStyle = '#e9b04a';
+    g.fillStyle = '#c9a565';
     const n = 22;
     for (let i = 0; i <= n; i++) for (const [x, y] of [[i / n, 0], [i / n, 1], [0, i / n], [1, i / n]]) {
       const px = (0.1025 + x * 0.795) * S, py = (0.1025 + y * 0.795) * S, d = S * 0.013;
       g.beginPath(); g.moveTo(px, py - d); g.lineTo(px + d, py); g.lineTo(px, py + d); g.lineTo(px - d, py); g.fill();
     }
-    for (const [ring, count, rad, colour] of [[0.29, 24, 0.024, '#e9b04a'], [0.21, 16, 0.03, '#e9dcc2'], [0.115, 8, 0.036, '#27506a'], [0, 1, 0.06, '#e9b04a']]) {
-      g.fillStyle = colour;
-      for (let i = 0; i < count; i++) { const a = (i / count) * Math.PI * 2; g.beginPath(); g.arc((0.5 + Math.cos(a) * ring) * S, (0.5 + Math.sin(a) * ring) * S, rad * S, 0, 7); g.fill(); }
-    }
+    // One quiet ring in the middle: enough to line things up with, not enough to compete.
+    g.strokeStyle = '#a08d75'; g.lineWidth = S * 0.006;
+    for (const ring of [0.3, 0.285]) { g.beginPath(); g.arc(S / 2, S / 2, ring * S, 0, 7); g.stroke(); }
     for (let y = 0; y < S; y += 3) { g.fillStyle = `rgb(0 0 0 / ${0.05 + r() * 0.1})`; g.fillRect(0, y, S, 1); }
     for (let x = 0; x < S; x += 4) { g.fillStyle = `rgb(255 240 220 / ${r() * 0.07})`; g.fillRect(x, 0, 1.5, S); }
     for (let k = 0; k < S * 14; k++) { g.fillStyle = r() < 0.5 ? 'rgb(0 0 0 / 0.1)' : 'rgb(255 255 255 / 0.07)'; g.fillRect(r() * S, r() * S, 2, 1.4); }

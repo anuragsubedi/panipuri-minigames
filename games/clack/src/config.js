@@ -19,7 +19,7 @@ export const PATH = {
   maxScale: 7,
   minPoints: 2,
   /** Half-width of the average that rounds corners, for a standard domino. */
-  corner: 0.8,
+  corner: 1.05,
 };
 
 /** Stairs onto furniture, and bridges where one line crosses another. */
@@ -39,6 +39,9 @@ export const BRIDGE = {
 export const FIELD = { lane: 0.56, step: 0.5, dark: '#2b2724', blank: '#f6efe2' };
 
 export const TOWER = { min: 2, max: 12, default: 6 };
+export const STACK = { min: 2, max: 12 };
+/** Times a tree splits in two. */
+export const TREE = { min: 1, max: 5 };
 export const BALL = { min: 0.35, max: 1.2, default: 0.55 };
 
 export const PHYSICS = {
@@ -48,7 +51,12 @@ export const PHYSICS = {
   /** Longest slice of real time simulated in one frame, so a slow phone slows down instead of freezing. */
   maxFrame: 1 / 20,
   friction: { domino: 0.32, floor: 0.75, ball: 0.5 },
-  density: { domino: 1, tower: 0.12, ball: 0.55 },
+  density: { domino: 1, ball: 0.55 },
+  /**
+   * Dominoes in stacks are lighter, more so higher up. Weight on top is what stops a wall from
+   * falling, so this is what lets one ordinary domino bring one down.
+   */
+  stack: { mass: 0.12, storey: 0.75, least: 0.012 },
   restitution: { domino: 0.02, ball: 0.25 },
   /** Speed given to the top edge of a pushed domino. */
   push: 3.2,

@@ -52,7 +52,7 @@ export function buildRoom(scene, { coarse, smoothness }) {
   const weave = rugPicture(1024, smoothness);
   mesh(flat(RUG.hx * 2, RUG.hz * 2), new MeshStandardMaterial({ map: weave, roughness: 0.97 }), RUG.x, 0.03, RUG.z, { cast: false });
   // A thicker edge, so it reads as cloth lying on wood.
-  mesh(box(RUG.hx * 2 + 0.16, 0.05, RUG.hz * 2 + 0.16), new MeshStandardMaterial({ color: '#7c2a25', roughness: 1 }), RUG.x, 0.0, RUG.z, { cast: false });
+  mesh(box(RUG.hx * 2 + 0.16, 0.05, RUG.hz * 2 + 0.16), new MeshStandardMaterial({ color: '#4d3d39', roughness: 1 }), RUG.x, 0.0, RUG.z, { cast: false });
 
   const tableWood = { big: woodMaterial(walnut, { rough: 0.34, scale: 22 }), low: woodMaterial(birch, { rough: 0.38, scale: 20 }), shelf: new MeshStandardMaterial({ color: '#f1ede4', roughness: 0.5 }), stool: woodMaterial(birch, { rough: 0.4, scale: 14, color: '#d9896a' }) };
   const shade = shadeTexture();
@@ -130,10 +130,12 @@ export function buildRoom(scene, { coarse, smoothness }) {
       enamel.emissive.set('#ff7a3c'); enamel.emissiveIntensity = t.lamps * 0.35;
     },
     /** Opens the wall between the eye and the room. */
-    look([x, y, z]) {
+    look([x, y, z], [tx, ty, tz]) {
       walls[0].group.visible = x > -ROOM.hx; walls[1].group.visible = z > -ROOM.hz;
       walls[2].group.visible = x < ROOM.hx; walls[3].group.visible = z < ROOM.hz;
-      lamp.visible = y < 38 || Math.hypot(x - big.x, z - big.z) > 26;
+      // The lamp steps aside when it hangs in the way of what you're looking at.
+      const t = (y - 38) / Math.max(1e-3, y - ty);
+      lamp.visible = t < 0 || t > 1 || Math.hypot(x + (tx - x) * t - big.x, z + (tz - z) * t - big.z) > 24;
     },
     blockMaterial: woodMaterial(birch, { rough: 0.55, scale: 12 }),
   };

@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>How Clack works · panipuri</title>
+    <meta name="description" content="Build with thousands of dominoes in a 3D room, then knock them all down." />
+    <link rel="stylesheet" href="../../shared/styles/tokens.css" />
+    <link rel="stylesheet" href="../../shared/styles/base.css" />
+    <link rel="stylesheet" href="../../shared/styles/doc.css" />
+    <style>
+      body { --doc-accent: #d8451f; --doc-accent-2: #27506a; }
+      @media (prefers-color-scheme: dark) { body { --doc-accent: #ff8a5c; --doc-accent-2: #8fc7e0; } }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="../../"><span class="brand__mark" aria-hidden="true"></span>panipuri</a>
+      <span class="topbar__sep" aria-hidden="true">/</span>
+      <a class="topbar__title" href="./">Clack</a>
+      <span class="topbar__how">How it works</span>
+    </header>
+
+    <main class="doc">
+      <h1>How Clack works</h1>
+      <script type="module" src="../../shared/js/build-info.js"></script>
+      <details>
+        <summary>What’s new &amp; build ID</summary>
+        <p id="build-info">Checking build…</p>
+        <p>28 Dec 2026 · v0.1 early version, open for playtesting. A room with two tables, a sideboard and a stool, real physics, four finishes, three kinds of light and sound that follows every knock.</p>
+        <p>The build ID identifies the app and shared files served here.</p>
+      </details>
+      <p><a href="./?zoom=browser">Open with browser zoom</a> · Pinch to magnify the page. Some game gestures may scroll instead.</p>
+      <p class="doc__lede">Stand thousands of dominoes up around a room, then push one.</p>
+      <a class="doc__play" href="./">Open Clack</a>
+
+      <h2>Build</h2>
+      <p>Tap <b>Draw</b> and drag across the floor or a table. Lines climb onto furniture, step back down and bridge over each other on their own. <b>Add</b> has ready-made lines, words, pictures, your own photo, walls, pyramids and trees that split one push into many.</p>
+      <p>Tap <b>Move</b>, then a piece, to drag, turn, resize, copy or delete it. <b>Style</b> sets finish, colour, size and gap. <b>Repeat drawing</b> copies each line in a ring.</p>
+
+      <h2>Look around</h2>
+      <p>On a touchscreen, two fingers slide, zoom and turn the view, and one finger turns it with Move on empty space. Double-tap a table or the floor to go there. With a mouse, right-drag turns, Shift-drag slides and the wheel zooms. Arrow keys turn, Space topples, D draws and Cmd or Ctrl+Z undoes.</p>
+
+      <h2>Topple</h2>
+      <p>The camera films the fall by itself. Drag to take over, or pick another camera at the bottom. Under <b>Shots</b> you can place your own cameras, and the film cuts to each one as the dominoes get there. If something is left standing, tap it.</p>
+
+      <h2>What’s real</h2>
+      <p>Each domino that falls is a solid body in a physics engine. Nothing is played back, so a build can fail, just like on a real table. Dominoes far from the action wait as scenery until the fall reaches them, which is how a phone can hold so many. Gravity is a third of the real strength for this size, so the fall is slow enough to watch. Dominoes in stacks are lighter than loose ones.</p>
+      <p>The sounds are made on your device from the speed of each knock, the finish of the domino and what it lands on.</p>
+      <p>Builds and photos stay on this device. <b>Share a link</b> puts the whole build inside the link itself.</p>
+
+      <h2>If it runs slowly</h2>
+      <p>Graphics adjust by themselves, or you can choose under Menu. A very wide fall runs in slow motion when your device can’t keep up. <b>Show numbers</b> in the menu displays the frame rate.</p>
+      <p>Built with <a href="https://threejs.org/">three.js</a> (MIT) and <a href="https://rapier.rs/">Rapier</a> (Apache 2.0).</p>
+    </main>
+  </body>
+</html>

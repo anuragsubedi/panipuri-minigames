@@ -89,6 +89,11 @@ export function spotsAlong(pts, { size = 1, spacing = PATH.spacing.default, grow
   if (pts.length < 2) return [];
   const line = roundCorners(smooth(pts), PATH.corner * size);
   if (line.length < 2) return [];
+  // Stretch the gaps a hair so the last domino stands exactly where the line ends, ready to hit what's next.
+  let total = 0;
+  for (let i = 1; i < line.length; i++) total += Math.hypot(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1]);
+  const step = spacing * size;
+  const gap = grow || total < step ? spacing : (total - 1e-6) / Math.max(1, Math.round(total / step)) / size;
   const spots = [];
   let s = size, need = 0;
   for (let i = 1; i < line.length; i++) {
@@ -101,7 +106,7 @@ export function spotsAlong(pts, { size = 1, spacing = PATH.spacing.default, grow
       spots.push({ x: ax + (bx - ax) * t, z: az + (bz - az) * t, yaw: 0, s });
       if (spots.length >= limit) { i = line.length; break; }
       const next = grow ? Math.min(PATH.maxScale, s * PATH.growRate) : s;
-      need = spacing * (s + next) / 2;
+      need = gap * (s + next) / 2;
       s = next;
     }
     need -= len - along;

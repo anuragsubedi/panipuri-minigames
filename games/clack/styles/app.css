@@ -663,3 +663,18 @@ body {
     transition: none !important;
   }
 }
+
+/* Playtest numbers */
+.stats {
+  position: absolute;
+  left: max(12px, env(safe-area-inset-left));
+  top: calc(max(12px, env(safe-area-inset-top)) + 98px);
+  margin: 0;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: rgb(20 18 16 / 0.72);
+  color: #fff;
+  font: 600 12px/1.45 ui-monospace, Menlo, monospace;
+  pointer-events: none;
+}
+.stats[hidden] { display: none; }

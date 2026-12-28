@@ -130,3 +130,12 @@ Shapes other than dots, colored distractors, timed streak mode, persistence.
 | LoopSketch | Nepal outline | Trace a local photo, adjust the circle count and replay at different speeds. |
 
 Both are open-ended, with no rounds, scores or difficulty levels. No uploads, accounts, or server processing. Photo tracing targets silhouettes and high contrast, with no semantic object recognition.
+
+## Clack · 3D domino room (early version)
+
+A sandbox, with no score or timer. Fill a furnished room with dominoes, push one, watch and listen.
+
+- **Build:** freehand lines that climb furniture and bridge each other, ready-made shapes, words, pictures, photos, walls, pyramids, blocks, towers, branching trees and balls. Repeat a line in a ring. Four finishes.
+- **Play:** real rigid-body physics, automatic film camera, the player's own camera positions, slow motion.
+- **Keep:** autosave and named builds on the device; share links that contain the whole build.
+- **Next:** bigger showpieces, feedback from play on real phones and tablets, then the toy-car track game as its own toy.

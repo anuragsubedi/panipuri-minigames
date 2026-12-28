@@ -3,16 +3,17 @@ import { el } from '../../../../shared/js/dom.js';
 import { CAMERA, FINISHES, LIMITS, PALETTE, PATH, SPEEDS } from '../config.js';
 import { PLACES } from '../room.js';
 import { SCHEMES } from '../layout/color.js';
-import { PICTURES } from '../layout/pictures.js';
+import { MURALS, PICTURES } from '../layout/pictures.js';
 import { PRESETS } from '../layout/presets.js';
 import { SHAPES } from '../layout/shapes.js';
-import { SOUNDS } from '../audio/clacks.js';
+import { STACKS } from '../layout/stacks.js';
+import { SOUNDS } from '../audio/sound.js';
 import { THEMES } from '../view/themes.js';
 import { icon } from './icons.js';
 
 const VIEW_NAMES = { auto: 'Auto', chase: 'Chase', top: 'Above', free: 'Free' };
 const SCHEME_NAMES = { solid: 'One', stripe: 'Stripes', fade: 'Fade', rainbow: 'Rainbow' };
-const SOUND_NAMES = { clack: 'Clacks', chimes: 'Chimes', off: 'Off' };
+const SOUND_NAMES = { real: 'Real', chimes: 'Chimes', off: 'Off' };
 const SPEED_NAMES = { 0.25: '¼×', 0.5: '½×', 1: '1×', 2: '2×' };
 
 const button = (label, name, click, cls = 'tool') => el('button', { class: cls, attrs: { type: 'button', 'aria-label': label, title: label }, on: { click } }, [icon(name)]);
@@ -77,8 +78,9 @@ export function createHud(root, on) {
   const addSheet = sheet('Add', [
     group('Lines', Object.entries(SHAPES).map(([id, s]) => chip(s.name, adding('shape', id)))),
     el('div', { class: 'group' }, [el('h3', { text: 'Words' }), el('p', { class: 'hint', text: 'They stand blank and spell themselves out as they fall.' }), wordForm]),
-    group('Pictures', [...Object.entries(PICTURES).map(([id, p]) => chip(p.name, adding('picture', id))), chip('Your photo…', () => file.click(), 'chip--main'), file], 'Photos stay on this device.'),
-    group('Extras', [chip('Tower', adding('tower')), chip('Ball', adding('ball'))]),
+    group('Pictures', [...Object.entries({ ...PICTURES, ...MURALS }).map(([id, p]) => chip(p.name, adding('picture', id))), chip('Your photo…', () => file.click(), 'chip--main'), file], 'Photos stay on this device.'),
+    group('Stacks', [...Object.entries(STACKS).map(([id, k]) => chip(k.name, adding('stack', id))), chip('Tower', adding('tower'))]),
+    group('Extras', [chip('Tree', adding('tree')), chip('Ball', adding('ball'))], 'A tree splits one push into many.'),
   ]);
 
   const schemes = choice('Colours', SCHEMES.map((s) => [s, SCHEME_NAMES[s]]), (scheme) => on.style({ color: { scheme } }, true));
@@ -93,8 +95,10 @@ export function createHud(root, on) {
   const grow = toggle('Growing', 'Each domino is bigger than the last', (v) => on.style({ grow: v }, true));
   const bridge = toggle('Bridges', 'Climb over lines already there', (v) => on.style({ bridge: v }, true));
   const finishes = choice('Finish', FINISHES.map((f) => [f.id, f.name]), (finish) => on.style({ finish }, true));
+  const repeats = choice('Repeat', [1, 2, 4, 6, 8, 12].map((n) => [n, n === 1 ? 'Once' : `×${n}`]), on.repeat);
+  const repeatRow = el('div', { class: 'group' }, [el('h3', { text: 'Repeat drawing' }), el('p', { class: 'hint', text: 'Copies your line in a ring around the middle of the table or rug.' }), repeats.node]);
   const styleNote = el('p', { class: 'hint' });
-  const styleSheet = sheet('Style', [styleNote, finishes.node, schemes.node, first.node, second.node, size.node, spacing.node, grow.node, bridge.node]);
+  const styleSheet = sheet('Style', [styleNote, finishes.node, schemes.node, first.node, second.node, size.node, spacing.node, grow.node, bridge.node, repeatRow]);
 
   const shotList = el('div', { class: 'list' });
   const addShot = el('button', { class: 'mini mini--main', text: 'Add a camera here', attrs: { type: 'button' }, on: { click: on.addShot } });
@@ -118,11 +122,13 @@ export function createHud(root, on) {
     el('div', { class: 'chips' }, [chip('My whole build', () => { on.fit(); close(); }, 'chip--main'), ...PLACES.map((p) => chip(p.name, () => { on.visit(p.id); close(); }))]),
     el('p', { class: 'hint', text: 'Double-tap any table or the floor to go there.' }),
   ]);
+  const statsRow = toggle('Show numbers', 'Frames per second and domino counts, for feedback', on.stats);
   const qualities = choice('Graphics', [['auto', 'Auto'], ['low', 'Light'], ['medium', 'Medium'], ['high', 'Full']], on.quality);
-  menuSheet.lastChild.insertBefore(el('div', { class: 'group' }, [el('h3', { text: 'Graphics' }), qualities.node]), menuSheet.lastChild.lastChild);
+  menuSheet.lastChild.insertBefore(el('div', { class: 'group' }, [el('h3', { text: 'Graphics' }), qualities.node, statsRow.node]), menuSheet.lastChild.lastChild);
   const sheets = { places: placesSheet, add: addSheet, style: styleSheet, shots: shotSheet, menu: menuSheet };
   const hint = el('p', { class: 'coach' });
-  root.append(surface, top, tally, picked, hint, toast, el('div', { class: 'docks' }, [buildDock, playDock]), ...Object.values(sheets));
+  const stats = el('pre', { class: 'stats', attrs: { 'aria-hidden': 'true', hidden: '' } });
+  root.append(surface, top, tally, stats, picked, hint, toast, el('div', { class: 'docks' }, [buildDock, playDock]), ...Object.values(sheets));
 
   function group(title, items, note) {
     return el('div', { class: 'group' }, [el('h3', { text: title }), note && el('p', { class: 'hint', text: note }), el('div', { class: 'chips' }, items)]);
@@ -163,6 +169,7 @@ export function createHud(root, on) {
       toastTimer = setTimeout(() => toast.classList.remove('is-on'), ms);
     },
     tally(text) { if (tally.textContent !== text) tally.textContent = text; },
+    stats(text) { stats.textContent = text; },
     /** @param {object} s everything the controls show */
     update(s) {
       root.dataset.mode = s.playing ? 'play' : 'build';
@@ -181,11 +188,11 @@ export function createHud(root, on) {
         press(starts, s.selectedStarts);
       }
       styleNote.textContent = s.selected && s.selected.type !== 'field' ? 'Changing the piece you picked, and new ones.' : 'For the next things you add.';
-      finishes.set(s.style.finish); schemes.set(s.style.color.scheme); first.set(s.style.color.a); second.set(s.style.color.b);
+      finishes.set(s.style.finish); repeats.set(s.repeat); schemes.set(s.style.color.scheme); first.set(s.style.color.a); second.set(s.style.color.b);
       first.node.hidden = s.style.color.scheme === 'rainbow';
       second.node.hidden = !['stripe', 'fade'].includes(s.style.color.scheme);
       size.set(s.style.size); spacing.set(s.style.spacing); grow.set(s.style.grow); bridge.set(s.style.bridge);
-      themes.set(s.theme); qualities.set(s.quality); sounds.set(s.sound);
+      themes.set(s.theme); qualities.set(s.quality); statsRow.set(s.stats); stats.hidden = !s.stats; sounds.set(s.sound);
       hint.textContent = s.hint; hint.hidden = !s.hint;
       addShot.disabled = s.shots >= CAMERA.maxShots;
       shotList.replaceChildren(...Array.from({ length: s.shots }, (_, i) => el('div', { class: 'item' }, [

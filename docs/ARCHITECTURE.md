@@ -322,3 +322,12 @@ The module worker in `games/loop-sketch/src/illustration-worker.js` receives bou
 Include shared/js/play-touch.js on each game index only. The root touch-action permits scrolling. Individual interactive surfaces keep their own pointer handling. A cancelable multi-touch and WebKit gesture fallback protects mixed targets. The ?zoom=browser link in each how.html restores browser gestures.
 
 On expanding “What’s new & build ID”, shared/js/build-info.js revalidates the same-origin app and shared files listed in shared/build-files.json. The ID is the slug and first 12 hex digits of SHA-256 over JSON pairs of sorted paths and text (shared first, then app). It identifies current served content, including help, rather than a Git SHA or an older tab's in-memory state. HTTPS or localhost is required. Play incurs no hashing requests. After adding, removing or renaming files, run `node tests/shared/build-files.test.js --refresh`. Extend its file types for new asset formats. Keep dated release notes in each how.html.
+
+## Clack (D-041 to D-043)
+
+- `src/room.js` is the single description of the room. Layout, physics, camera, sound and drawing read it, so furniture is changed in one place.
+- `src/layout/` is pure: pieces (what is saved and shared) expand into dominoes, steps and balls (`expand.js`). `bridge.js` sets heights over furniture and crossings. Pieces expand in order, so later lines bridge earlier ones.
+- `src/physics/`: `world.js` (Rapier, streaming, knocks) → `runner.js` (time to steps) → `worker.js`, with `client.js` on the page. `runner.js` runs unchanged in Node tests.
+- `src/view/`: `dominoes.js` draws 13-unit squares of the room as instanced lots with two levels of detail. `light.js` patches three's light chunk. `director.js` and `camera-rig.js` are pure.
+- `src/audio/`: `synth.js` and `plan.js` are pure; `sound.js` holds the Web Audio graph.
+- `src/main.js` is the only module that knows them all. `window.clack` exposes state for tests.

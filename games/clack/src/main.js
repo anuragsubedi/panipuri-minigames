@@ -1,6 +1,6 @@
 /** Wires layout, physics, 3D view, sound and controls together. The only module that knows them all. */
-import { CAMERA, FIELD, LIMITS, BALL, TOWER } from './config.js';
-import { createClacks, SOUNDS } from './audio/clacks.js';
+import { CAMERA, FIELD, FINISHES, LIMITS, BALL, STACK, TOWER, TREE } from './config.js';
+import { createSound, SOUNDS } from './audio/sound.js';
 import { photoToCells } from './input/photo.js';
 import { listen } from './input/pointer.js';
 import { cleanLayout, cleanShot, decodeLayout, encodeLayout, packLayout } from './layout/codec.js';
@@ -10,7 +10,7 @@ import { clamp, rotate } from './layout/math.js';
 import * as P from './layout/pieces.js';
 import { PRESETS } from './layout/presets.js';
 import { loadPhysics, startRun } from './physics/client.js';
-import { PLACES, ROOM, clampX, clampZ, furnitureAt, groundAt } from './room.js';
+import { PLACES, ROOM, RUG, clampX, clampZ, furnitureAt, groundAt } from './room.js';
 import * as store from './storage.js';
 import { createHud } from './ui/hud.js';
 import { createDirector, VIEWS } from './view/director.js';
@@ -26,14 +26,16 @@ const prefs = store.loadPrefs();
 let history = startHistory({ pieces: [], shots: [], theme: '' });
 let built = expandLayout([]);
 let tool = 'move', selected = null, style = { ...P.DEFAULT_STYLE, color: { ...P.DEFAULT_STYLE.color } };
-let view = VIEWS.includes(prefs.view) ? prefs.view : 'auto', speed = 1, sound = SOUNDS.includes(prefs.sound) ? prefs.sound : 'clack';
+let view = VIEWS.includes(prefs.view) ? prefs.view : 'auto', speed = 1, sound = SOUNDS.includes(prefs.sound) ? prefs.sound : 'real';
 let physics = null, loading = false, finished = false, rising = null, quality = ['low', 'medium', 'high'].includes(prefs.quality) ? prefs.quality : 'auto', level = 'medium';
+let repeat = 1, stats = prefs.stats === true || new URLSearchParams(location.search).has('stats');
 let stroke = null, grab = null, learned = Boolean(prefs.learned), keepOld = null;
 const layout = () => history.now;
 
 const hud = createHud(root, {
   tool: setTool, topple, reset, undo: () => step(undo), redo: () => step(redo), fit: () => rig.aim(fitView()), visit,
   quality(v) { quality = v; savePrefs(); setLevel(v === 'auto' ? firstLevel() : v); refresh(); },
+  repeat(v) { repeat = v; refresh(); }, stats(v) { stats = v; savePrefs(); refresh(); },
   view(v) { view = v; if (v === 'free') hud.say('Drag to turn, two fingers to slide and zoom'); savePrefs(); refresh(); },
   speed(v) { speed = v; refresh(); },
   sound(v) { sound = clacks.mode = v; clacks.unlock(); savePrefs(); refresh(); },
@@ -63,7 +65,7 @@ const hud = createHud(root, {
 const stage = createStage(hud.surface);
 const rig = createRig({ x: 0, y: 0, z: 0, yaw: 0.6, pitch: 0.7, distance: 24 });
 const director = createDirector();
-const clacks = createClacks();
+const clacks = createSound();
 clacks.mode = sound;
 
 // ————— Layout changes
@@ -132,7 +134,9 @@ function place(piece) {
 function add(kind, id) {
   if (kind === 'shape') place(P.makeShape(id, 0, 0, style));
   else if (kind === 'picture') place(P.makePicture(id, 0, 0));
-  else if (kind === 'tower') place(P.makeTower(0, 0, style.color));
+  else if (kind === 'tower') place({ ...P.makeTower(0, 0, style.color), finish: style.finish });
+  else if (kind === 'stack') place(P.makeStack(id, 0, 0, style));
+  else if (kind === 'tree') place(P.makeTree(0, 0, style));
   else place(P.makeBall(0, 0, style.color));
 }
 
@@ -166,7 +170,7 @@ function restyle(part, done) {
   style = { ...style, ...rest, color: { ...style.color, ...color } };
   const p = pieceOf(selected);
   if (!p || p.type === 'field') { refresh(); return; }
-  const next = p.type === 'path' ? { ...p, ...rest, color: { ...p.color, ...color } } : { ...p, color: { ...p.color, ...color } };
+  const next = p.type === 'path' ? { ...p, ...rest, color: { ...p.color, ...color } } : { ...p, ...(rest.finish ? { finish: rest.finish } : {}), color: { ...p.color, ...color } };
   const pieces = layout().pieces.map((q) => (q === p ? next : q));
   if (!restyle.live) { restyle.live = true; change({ pieces }); } else change({ pieces }, { keep: true });
   if (done) restyle.live = false;
@@ -175,7 +179,8 @@ function restyle(part, done) {
 function resize(d) {
   edit((p) => {
     if (p.type === 'path') return P.stretchPiece(p, d > 0 ? 1.12 : 1 / 1.12);
-    if (p.type === 'tower') return { ...p, levels: clamp(p.levels + d, TOWER.min, TOWER.max) };
+    const levels = { tower: TOWER, stack: STACK, tree: TREE }[p.type];
+    if (levels) return { ...p, levels: clamp(p.levels + d, levels.min, levels.max) };
     if (p.type === 'ball') return { ...p, r: clamp(Math.round((p.r + d * 0.1) * 100) / 100, BALL.min, BALL.max) };
     return p;
   });
@@ -197,7 +202,7 @@ function remove() {
 function select(id) {
   selected = id;
   const p = pieceOf(id);
-  if (p?.type === 'path') style = { size: p.size, spacing: p.spacing, grow: p.grow, bridge: p.bridge, color: { ...p.color } };
+  if (p?.type === 'path') style = { size: p.size, spacing: p.spacing, grow: p.grow, bridge: p.bridge, finish: p.finish ?? 'plastic', color: { ...p.color } };
   else if (p?.color) style = { ...style, color: { ...p.color } };
   stage.glow(built.dominoes, id ? isPicked : null);
   refresh();
@@ -239,7 +244,9 @@ const ANYWHERE = Array.from({ length: 24 }, (_, i) => (i * Math.PI) / 12 + 0.13)
 function fitView(options = {}) {
   const pictures = physics ? [] : layout().pieces.filter((p) => p.type === 'field');
   const fair = ANYWHERE.filter((yaw) => pictures.every((p) => Math.cos(yaw - p.rot) > -0.05));
-  return framePoints(outline(built.dominoes, built.balls), { ...lens(), pitch: 0.78, yaws: fair.length ? fair : ANYWHERE, ...options });
+  // From the front, where the room is open; pictures that read from elsewhere win.
+  const front = stage.camera.aspect < 1 ? [] : (fair.length ? fair : ANYWHERE).filter((yaw) => Math.abs(Math.atan2(Math.sin(yaw), Math.cos(yaw))) < 0.8);
+  return framePoints(outline(built.dominoes, built.balls), { ...lens(), pitch: 0.78, yaws: front.length ? front : fair.length ? fair : ANYWHERE, ...options });
 }
 /** Goes to a table, the rug, or the whole room. */
 function visit(id) {
@@ -257,7 +264,7 @@ function pictureFrames() {
   return new Map(layout().pieces.filter((p) => p.type === 'field').map((p) => {
     const w = (p.cols * FIELD.step) / 2, d = (p.rows * FIELD.lane) / 2;
     const pts = [[-d, -w], [d, -w], [d, w + 1], [-d, w + 1]].map(([a, b]) => { const [x, z] = rotate(a, b, p.rot); return [p.x + x, groundAt(p.x, p.z), p.z + z]; });
-    return [p.id, framePoints(pts, { ...lens(), yaws: [p.rot - Math.PI / 2], pitch: 1.05 })];
+    return [p.id, framePoints(pts, { ...lens(), yaws: [p.rot + (p.flip ? Math.PI / 2 : -Math.PI / 2)], pitch: 1.05 })];
   }));
 }
 
@@ -290,10 +297,12 @@ function reset() {
   rising = { now, start, n, ids, poses: new Float32Array(ids.length * 8), t: 0 };
   physics.dispose();
   physics = null;
+  clacks.hush();
+  rolled.clear();
   rig.aim(fitView());
   refresh();
 }
-function leavePlay() { physics?.dispose(); physics = null; rising = null; }
+function leavePlay() { clacks.hush(); physics?.dispose(); physics = null; rising = null; }
 
 /** Eases every moved body back to where it stood. */
 function rise(u) {
@@ -314,6 +323,22 @@ function rise(u) {
   stage.pose(poses, n, built.dominoes, built.balls);
 }
 
+/** Finds the fastest ball in a slice, for its rumble. */
+const rolled = new Map();
+function rolling({ poses, time }, eye) {
+  if (!built.balls.length) return;
+  let best = 0, at = null;
+  for (let k = 0; k < poses.length; k += 8) {
+    const i = poses[k];
+    if (i < physics.n) continue;
+    const [x, y, z] = poses.subarray(k + 1, k + 4), was = rolled.get(i);
+    rolled.set(i, { x, y, z, time });
+    const fast = was && time > was.time ? Math.hypot(x - was.x, z - was.z) / (time - was.time) : 0;
+    if (fast > best && y - built.balls[i - physics.n].r - groundAt(x, z) < 0.2) { best = fast; at = { x, y, z }; }
+  }
+  clacks.roll(best, at, { eye, yaw: rig.view.yaw });
+}
+
 function advance(dt) {
   if (!finished) physics.advance(dt * speed);
   const fell = [], camera = rig.eye;
@@ -321,6 +346,7 @@ function advance(dt) {
     for (let k = 0; k < slice.falls.length; k += 5) { const [i, x, y, z, s] = slice.falls.subarray(k, k + 5); fell.push({ i, x, y, z, s }); }
     stage.pose(slice.poses, physics.n, built.dominoes, built.balls);
     clacks.hear(slice.knocks, built, { eye: camera, yaw: rig.view.yaw, speed });
+    rolling(slice, camera);
   }
   if (fell.length) topple.last = built.dominoes[fell[fell.length - 1].i].piece;
 
@@ -373,7 +399,11 @@ listen(hud.surface, {
       const p = [clampX(g.x), clampZ(g.z)], last = stroke[stroke.length - 1];
       if (Math.hypot(p[0] - last[0], p[1] - last[1]) < 0.14) return;
       stroke.push(p);
-      if (stroke.length > 1) stage.ghost(addPiece(built, { ...P.makePath(stroke, style), id: 'ghost' }, { commit: false }));
+      const part = { dominoes: [], boxes: [] };
+      for (const piece of copies(stroke)) { const one = addPiece(built, piece, { commit: false }); part.dominoes.push(...one.dominoes); part.boxes.push(...one.boxes); }
+      if (part.dominoes.length > (stroke.count ?? 0)) clacks.place(FINISHES.findIndex((f) => f.id === style.finish));
+      stroke.count = part.dominoes.length;
+      stage.ghost(part);
     } else if (grab) {
       if (!grab.moved) { grab.moved = true; select(grab.id); }
       grab.next = P.movePiece(grab.piece, g.x - grab.from.x, g.z - grab.from.z);
@@ -386,8 +416,8 @@ listen(hud.surface, {
       stroke = null;
       stage.ghost(null);
       if (moved && pts.length > 2) {
-        const piece = P.makePath(pts, style), before = built.skipped;
-        change({ pieces: [...layout().pieces, piece] });
+        const before = built.skipped;
+        change({ pieces: [...layout().pieces, ...copies(pts)] });
         const left = built.skipped - before;
         if (built.dominoes.length >= LIMITS.dominoes) hud.say(`That’s the limit: ${LIMITS.dominoes.toLocaleString('en')} dominoes`);
         else if (left > 0) hud.say(`${left} ${left === 1 ? 'domino' : 'dominoes'} didn’t fit, so there may be a gap`);
@@ -434,6 +464,12 @@ function goNear(g) {
 /** Touching the camera during play means the player wants to steer it. */
 function takeOver() { if (physics && view !== 'free') { view = 'free'; refresh(); } }
 
+/** The stroke as pieces: itself, or turned around the middle of whatever it was started on. */
+function copies(pts) {
+  const at = furnitureAt(pts[0][0], pts[0][1]) ?? RUG;
+  return P.repeatAround(P.makePath(pts, style), repeat, at.x, at.z);
+}
+
 /** @returns {string | null} id of the piece under a screen point */
 function pickAny(x, y) {
   const i = stage.pick(x, y, built.dominoes);
@@ -460,6 +496,9 @@ function snapStart(g) {
   return [clampX(g.x), clampZ(g.z)];
 }
 
+document.addEventListener('visibilitychange', () => { if (document.hidden) clacks.pause(); else clacks.wake(); });
+addEventListener('pointerdown', () => clacks.wake(), { capture: true });
+
 addEventListener('keydown', (e) => {
   if (e.target.matches?.('input[type=text]') || e.altKey) return;
   const command = e.metaKey || e.ctrlKey, key = e.key.toLowerCase();
@@ -478,7 +517,7 @@ addEventListener('keydown', (e) => {
 
 // ————— Screen
 
-function savePrefs() { store.savePrefs({ view, sound, learned, quality }); }
+function savePrefs() { store.savePrefs({ view, sound, learned, quality, stats }); }
 
 function refresh() {
   const now = layout(), playing = Boolean(physics);
@@ -490,7 +529,7 @@ function refresh() {
   }
   hud.update({
     playing, count: built.dominoes.length, canUndo: !playing && history.past.length > 0, canRedo: !playing && history.future.length > 0,
-    tool, loading, view, speed, sound, theme: themeNow(), quality, style, shots: now.shots.length, hint,
+    tool, loading, view, speed, sound, theme: themeNow(), quality, stats, repeat, style, shots: now.shots.length, hint,
     selected: pieceOf(selected), selectedStarts: P.starters(now.pieces).some((p) => p.id === selected),
   });
 }
@@ -542,6 +581,17 @@ function frame(t) {
   rig.update(dt, physics && view !== 'free' ? CAMERA.halfLife.follow : stroke || grab ? CAMERA.halfLife.build : 0.09);
   stage.render(rig);
   pace(dt);
+  if (stats) count(dt);
+}
+
+/** The numbers a playtester can read out: averaged over half a second. */
+let frames = 0, spent = 0, worst = 0;
+function count(dt) {
+  frames++; spent += dt; worst = Math.max(worst, dt);
+  if (spent < 0.5) return;
+  const run = physics ? `\n${physics.awake} moving · physics ${physics.ms.toFixed(1)} ms${physics.coarse ? ' (big steps)' : ''}` : '';
+  hud.stats(`${Math.round(frames / spent)} fps · slowest ${Math.round(worst * 1000)} ms\n${built.dominoes.length.toLocaleString('en')} dominoes · ${level} · ${sharp}×${run}`);
+  frames = spent = worst = 0;
 }
 
 async function begin() {

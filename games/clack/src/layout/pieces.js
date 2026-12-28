@@ -1,13 +1,14 @@
 /** Making, moving and checking pieces. Every function returns new objects. Pure. */
-import { BALL, FINISHES, LIMITS, PALETTE, PATH, TOWER } from '../config.js';
+import { BALL, FINISHES, LIMITS, PALETTE, PATH, STACK, TOWER, TREE } from '../config.js';
 import { clampX, clampZ } from '../room.js';
 import { SCHEMES } from './color.js';
 import { cleanText, textCells } from './font.js';
 import { pieceCentre } from './expand.js';
 import { clamp, rotate, round2 } from './math.js';
-import { PICTURES } from './pictures.js';
+import { MURALS, PICTURES } from './pictures.js';
 import { SHAPES } from './shapes.js';
 import { simplify } from './path.js';
+import { STACKS } from './stacks.js';
 
 export const DEFAULT_STYLE = { size: PATH.size.default, spacing: PATH.spacing.default, grow: false, bridge: true, finish: 'plastic', color: { scheme: 'rainbow', a: 0, b: 1 } };
 
@@ -28,12 +29,14 @@ export function makeWords(text, x, z, color, dark = false) {
 }
 
 export const makePicture = (kind, x, z) => {
-  const { cols, rows, cells, colors } = PICTURES[kind];
+  const { cols, rows, cells, colors } = PICTURES[kind] ?? MURALS[kind];
   return { id: newId(), type: 'field', x, z, rot: 0, cols, rows, cells, colors: [...colors], dark: false, lead: true };
 };
 
 export const makePhoto = (photo, x, z) => ({ id: newId(), type: 'field', x, z, rot: 0, dark: false, lead: true, ...photo });
 export const makeTower = (x, z, color) => ({ id: newId(), type: 'tower', x, z, rot: 0, levels: TOWER.default, color: { ...color } });
+export const makeStack = (kind, x, z, style, levels = STACKS[kind].levels) => ({ id: newId(), type: 'stack', kind, x, z, rot: 0, levels, finish: style.finish, color: { ...style.color } });
+export const makeTree = (x, z, style, levels = 4) => ({ id: newId(), type: 'tree', x, z, rot: 0, levels, finish: style.finish, color: { ...style.color } });
 export const makeBall = (x, z, color) => ({ id: newId(), type: 'ball', x, z, r: BALL.default, color: { ...color } });
 
 const inX = (v) => round2(clampX(v)), inZ = (v) => round2(clampZ(v));
@@ -58,6 +61,14 @@ export function stretchPiece(p, factor) {
   if (p.type !== 'path') return p;
   const [cx, cz] = pieceCentre(p);
   return { ...p, pts: p.pts.map(([x, z]) => [inX(cx + (x - cx) * factor), inZ(cz + (z - cz) * factor)]) };
+}
+
+/** The same line `times` over, turned evenly around a point. All of them start together. */
+export function repeatAround(p, times, cx, cz) {
+  return Array.from({ length: times }, (_, k) => {
+    const a = (k / times) * Math.PI * 2;
+    return { ...p, id: newId(), pts: p.pts.map(([x, z]) => { const [u, v] = rotate(x - cx, z - cz, a); return [inX(cx + u), inZ(cz + v)]; }), ...(times > 1 ? { starts: true } : {}) };
+  });
 }
 
 export const copyPiece = ({ starts, ...p }) => movePiece({ ...structuredClone(p), id: newId() }, 1.6, 1.6);
@@ -103,9 +114,11 @@ function rebuild(p) {
       const colors = (Array.isArray(p.colors) ? p.colors : []).slice(0, 35).map(hex);
       if (!colors.length) return null;
       const top = '0123456789abcdefghijklmnopqrstuvwxyz'[colors.length];
-      return { id: newId(), type: 'field', ...at, cols, rows, cells: [...p.cells].map((c) => (c > top ? top : c)).join(''), colors, dark: p.dark === true, lead: p.lead !== false };
+      return { id: newId(), type: 'field', ...at, cols, rows, cells: [...p.cells].map((c) => (c > top ? top : c)).join(''), colors, dark: p.dark === true, lead: p.lead !== false, ...(p.flip === true ? { flip: true } : {}) };
     }
     case 'tower': return { id: newId(), type: 'tower', ...at, levels: Math.round(num(p.levels, TOWER.min, TOWER.max, TOWER.default)), color: cleanColor(p.color) };
+    case 'stack': return Object.hasOwn(STACKS, p.kind) ? { id: newId(), type: 'stack', kind: p.kind, ...at, levels: Math.round(num(p.levels, STACK.min, STACK.max, 5)), color: cleanColor(p.color) } : null;
+    case 'tree': return { id: newId(), type: 'tree', ...at, levels: Math.round(num(p.levels, TREE.min, TREE.max, 4)), color: cleanColor(p.color) };
     case 'ball': return { id: newId(), type: 'ball', x: at.x, z: at.z, r: num(p.r, BALL.min, BALL.max, BALL.default), color: cleanColor(p.color) };
     default: return null;
   }

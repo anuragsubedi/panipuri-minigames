@@ -190,7 +190,7 @@ export function createStage(canvas) {
       camera.lookAt(...rig.target);
       const near = Math.max(0.12, Math.min(2, rig.distance * 0.05));
       if (Math.abs(near - camera.near) > 0.1) { camera.near = near; camera.updateProjectionMatrix(); }
-      room.look(rig.eye);
+      room.look(rig.eye, rig.target);
       dominoes.detail(eye, quality.near);
       // Shadows are only drawn again when something in them moved.
       if (light.follow(rig.target, rig.distance) || stale) { renderer.shadowMap.needsUpdate = true; stale = false; }

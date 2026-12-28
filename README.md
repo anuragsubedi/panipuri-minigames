@@ -13,6 +13,7 @@ Small, quick games you play in your web browser. Each one takes about a minute.
 | **Orbit**      | Not a game: a toy solar system. Start from our real Solar system or a made-up one, fling planets, speed up time and watch orbits wobble, crash or fly away. Pinch to zoom. You can save a system and come back to it. |
 | **Phase** | Six musical scenes. Change rhythms or release paired pendulums. |
 | **LoopSketch** | Trace photos locally and redraw them with Fourier circles. |
+| **Clack** | Not a game: a 3D room to fill with dominoes. Draw lines over tables and floor, add words, pictures and pyramids, then knock it all down. Early version. |
 
 ---
 

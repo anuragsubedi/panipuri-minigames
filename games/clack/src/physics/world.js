@@ -25,8 +25,8 @@ export const startCentreY = (d) => d.y + ((d.flat ? DOMINO.t : DOMINO.h) * d.s) 
 
 /** Flattens a scene into plain arrays that can cross to a worker. */
 export function packScene({ dominoes, boxes, balls }) {
-  const d = new Float32Array(dominoes.length * 6), b = new Float32Array(boxes.length * 7), r = new Float32Array(balls.length * 4);
-  dominoes.forEach((q, i) => d.set([q.x, q.y, q.z, q.yaw, q.s, (q.flat ? 1 : 0) + (q.light ? 2 : 0)], i * 6));
+  const d = new Float32Array(dominoes.length * 7), b = new Float32Array(boxes.length * 7), r = new Float32Array(balls.length * 4);
+  dominoes.forEach((q, i) => d.set([q.x, q.y, q.z, q.yaw, q.s, q.flat ? 1 : 0, q.mass ?? 1], i * 7));
   boxes.forEach((q, i) => b.set([q.x, q.y, q.z, q.yaw, q.hx, q.hy, q.hz], i * 7));
   balls.forEach((q, i) => r.set([q.x, q.y, q.z, q.r], i * 4));
   return { dominoes: d, boxes: b, balls: r };
@@ -34,10 +34,10 @@ export function packScene({ dominoes, boxes, balls }) {
 
 /** Starting poses (x, y, z, qx, qy, qz, qw per body) of a packed scene. */
 export function startPoses(packed) {
-  const n = packed.dominoes.length / 6, m = packed.balls.length / 4;
+  const n = packed.dominoes.length / 7, m = packed.balls.length / 4;
   const out = new Float32Array((n + m) * 7);
   for (let i = 0; i < n; i++) {
-    const [x, y, z, yaw, s, flags] = packed.dominoes.subarray(i * 6, i * 6 + 6), d = { y, yaw, s, flat: flags & 1 };
+    const [x, y, z, yaw, s, flags] = packed.dominoes.subarray(i * 7, i * 7 + 6), d = { y, yaw, s, flat: flags & 1 };
     out.set([x, startCentreY(d), z, ...startRotation(d)], i * 7);
   }
   for (let i = 0; i < m; i++) out.set([packed.balls[i * 4], packed.balls[i * 4 + 1], packed.balls[i * 4 + 2], 0, 0, 0, 1], (n + i) * 7);
@@ -49,7 +49,7 @@ export function startPoses(packed) {
  * @param {{dominoes: Float32Array, boxes: Float32Array, balls: Float32Array}} packed from packScene
  */
 export function createPhysics(RAPIER, packed) {
-  const src = packed.dominoes, n = src.length / 6, nb = packed.balls.length / 4, total = n + nb;
+  const src = packed.dominoes, n = src.length / 7, nb = packed.balls.length / 4, total = n + nb;
   const boxes = packed.boxes, kb = boxes.length / 7;
   const world = new RAPIER.World({ x: 0, y: -PHYSICS.gravity, z: 0 });
   let dt = PHYSICS.step;
@@ -67,13 +67,13 @@ export function createPhysics(RAPIER, packed) {
   const bodies = new Array(total), byHandle = new Map();
   const state = new Uint8Array(total), toppled = new Uint8Array(total), stirred = new Uint8Array(total), boxed = new Uint8Array(kb);
   const still = new Float32Array(total), quietUntil = new Float32Array(total), seen = new Float32Array(total * 2).fill(1e9), speeds = new Float32Array(total * 6);
-  const size = (i) => (i < n ? src[i * 6 + 4] : packed.balls[(i - n) * 4 + 3]);
+  const size = (i) => (i < n ? src[i * 7 + 4] : packed.balls[(i - n) * 4 + 3]);
 
   const cells = new Map(), boxCells = new Map();
   let largest = 1;
   const cellOf = (x, z) => Math.floor(x / CELL) * 4096 + Math.floor(z / CELL);
   const file = (map, x, z, i) => { const k = cellOf(x, z), list = map.get(k); if (list) list.push(i); else map.set(k, [i]); };
-  for (let i = 0; i < n; i++) { file(cells, src[i * 6], src[i * 6 + 2], i); largest = Math.max(largest, src[i * 6 + 4]); }
+  for (let i = 0; i < n; i++) { file(cells, src[i * 7], src[i * 7 + 2], i); largest = Math.max(largest, src[i * 7 + 4]); }
   for (let i = 0; i < kb; i++) file(boxCells, boxes[i * 7], boxes[i * 7 + 2], i);
   const around = (map, x, z, r, visit) => {
     for (let a = Math.floor((x - r) / CELL); a <= Math.floor((x + r) / CELL); a++) for (let b = Math.floor((z - r) / CELL); b <= Math.floor((z + r) / CELL); b++) {
@@ -89,7 +89,7 @@ export function createPhysics(RAPIER, packed) {
     if (i >= n) desc.setAngularDamping(0.25).setCcdEnabled(true);
     const body = world.createRigidBody(desc), s = size(i), { friction: f, density: q, restitution: e } = PHYSICS;
     world.createCollider(i < n
-      ? RAPIER.ColliderDesc.cuboid((DOMINO.w * s) / 2, (DOMINO.h * s) / 2, (DOMINO.t * s) / 2).setFriction(f.domino).setRestitution(e.domino).setDensity(src[i * 6 + 5] & 2 ? q.tower : q.domino)
+      ? RAPIER.ColliderDesc.cuboid((DOMINO.w * s) / 2, (DOMINO.h * s) / 2, (DOMINO.t * s) / 2).setFriction(f.domino).setRestitution(e.domino).setDensity(src[i * 7 + 6] * q.domino)
       : RAPIER.ColliderDesc.ball(s).setFriction(f.ball).setRestitution(e.ball).setDensity(q.ball), body);
     bodies[i] = body;
     byHandle.set(body.handle, i);
@@ -102,7 +102,7 @@ export function createPhysics(RAPIER, packed) {
     const s = size(i), reach = (i < n ? 1.2 * s : s) + 0.7;
     around(cells, x, z, reach + largest * 0.3, (j) => {
       if (state[j] !== WAITING && state[j] !== GONE) return;
-      const k = j * 7, sj = src[j * 6 + 4];
+      const k = j * 7, sj = src[j * 7 + 4];
       if (Math.hypot(now[k] - x, now[k + 2] - z) < reach + 0.3 * sj && Math.abs(now[k + 1] - y) < 1.4 * s + sj + 0.6) addBody(j);
     });
     around(boxCells, x, z, reach + 1, (j) => {
@@ -115,7 +115,7 @@ export function createPhysics(RAPIER, packed) {
   const resting = [];
   // Stacks and balls hold each other up, so they join together at the start, settle, and sleep until hit.
   const early = [];
-  for (let i = 0; i < total; i++) if (i >= n || src[i * 6 + 5] & 2) early.push(i);
+  for (let i = 0; i < total; i++) if (i >= n || src[i * 7 + 6] < 1) early.push(i);
   for (const i of early) { addBody(i); around(boxCells, now[i * 7], now[i * 7 + 2], 2, (j) => { if (!boxed[j]) { boxed[j] = 1; fixedBox(...boxes.subarray(j * 7, j * 7 + 7)); } }); }
   if (early.length) { world.step(); for (const i of early) bodies[i].sleep(); }
 
@@ -186,7 +186,7 @@ export function createPhysics(RAPIER, packed) {
       if (!toppled[i]) {
         const dot = Math.abs(q.x * start[k + 3] + q.y * start[k + 4] + q.z * start[k + 5] + q.w * start[k + 6]);
         const moved = Math.abs(p.x - start[k]) + Math.abs(p.y - start[k + 1]) + Math.abs(p.z - start[k + 2]);
-        if (dot < TOPPLED_HALF || moved > 0.8 * s) { toppled[i] = 1; count++; falls.push({ i, x: p.x, y: p.y, z: p.z, s, time }); }
+        if (dot < TOPPLED_HALF || moved > 0.45 * s) { toppled[i] = 1; count++; falls.push({ i, x: p.x, y: p.y, z: p.z, s, time }); }
       }
       if (toppled[i]) {
         const f = PHYSICS.freeze;
@@ -224,7 +224,7 @@ export function createPhysics(RAPIER, packed) {
     push(i, dir = 1) {
       if (toppled[i]) return;
       if (state[i] === WAITING) addBody(i);
-      const k = i * 7, yaw = src[i * 6 + 3], s = size(i), body = bodies[i];
+      const k = i * 7, yaw = src[i * 7 + 3], s = size(i), body = bodies[i];
       meet(i, now[k], now[k + 1], now[k + 2]);
       const spin = (PHYSICS.push * dir) / Math.sqrt(s), fx = Math.sin(yaw), fz = Math.cos(yaw);
       body.wakeUp();

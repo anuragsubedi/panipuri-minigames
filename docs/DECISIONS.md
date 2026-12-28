@@ -296,3 +296,22 @@ Keep Photo edges as the fast default and preserve the exact circle count. For Il
 Keep document scrolling available on play pages. Limit pinch and double-tap page zoom there so two fingers can operate a scene or cross controls safely. Leave the hub and help pages zoomable. Every help page links to a browser-zoom mode that returns touch gestures to the browser. Safari and assistive technologies can still override site preferences.
 
 Keep branch Pages and .nojekyll (D-025). Static responses have no reliable Git revision or build time. Show dated release history separately from a fingerprint of the files served when help is expanded. This avoids claiming that a branch tip is deployed.
+
+## D-041 · Clack vendors three.js and Rapier
+
+- **Date** 2026-12-28
+- An exception to D-001 for one toy, allowed by the user's assignment. Prebuilt copies live in `games/clack/vendor/` with licences, so the site still has no build step and no CDN. `games/clack/tools/vendor.sh` rebuilds them by hand. Nothing outside `games/clack/` may import them.
+- Rapier (about 1.7 MB compressed) loads in a module worker after the first picture. Hand-written physics was rejected: stacks, balls and mixed sizes need a real solver.
+
+## D-042 · Clack simulates only near the front
+
+- **Date** 2026-12-28
+- A domino gets a physics body just before the fall reaches it. A fallen one is fixed once still and removed later, and comes back if something returns. Cost follows the number of moving dominoes, not the number placed. No fall is scripted.
+- Gravity is 70 heights/s², about a third of the true value at this size, because the real speed is too quick to follow. Stacked dominoes are lighter than loose ones so that one push can fell a wall. Help says both.
+- When a device can't keep up, steps double from 1/120 s to 1/60 s and then time slows. It never skips.
+
+## D-043 · Clack's light and sound are generated
+
+- **Date** 2026-12-28
+- One shadow map. The shader works out window patches and lamp pools by looking back along the key light. Reflections come from a small model of the same room.
+- Knocks are sudden speed changes in the physics. Each becomes a modal sound for its finish and surface. Loudest first within a budget; the rest feed a crowd layer, then a limiter. No recordings and no image files.

@@ -15,7 +15,7 @@ export const FURNITURE = [
   { id: 'big', name: 'Big table', x: 25, z: -13, hx: 18, hz: 10, top: 15.6, slab: 0.9, leg: 0.8, surface: 'table' },
   { id: 'low', name: 'Low table', x: -30, z: 13, hx: 13, hz: 7.5, top: 8.4, slab: 0.8, leg: 0.7, surface: 'table' },
   { id: 'shelf', name: 'Sideboard', x: -22, z: -33, hx: 23, hz: 4.6, top: 12, slab: 0, leg: 0, surface: 'shelf' },
-  { id: 'stool', name: 'Stool', x: 32, z: 22, hx: 5.5, hz: 5.5, top: 6, slab: 0.8, leg: 0.6, surface: 'table' },
+  { id: 'stool', name: 'Stool', x: 42, z: 28, hx: 5.5, hz: 5.5, top: 6, slab: 0.8, leg: 0.6, surface: 'table' },
 ];
 
 /** The rug lies flat, so it only changes the look and the sound. */

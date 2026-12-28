@@ -22,7 +22,7 @@ export function limitView(v) {
 
 /** Extra pitch that lifts the eye over any furniture standing between it and what it looks at. */
 export function liftOver(v) {
-  for (let extra = 0; extra < 1.3; extra += 0.07) {
+  for (let extra = 0; extra < 1.45; extra += 0.07) {
     const pitch = Math.min(CAMERA.pitch.max, v.pitch + extra), [x, y, z] = eyeOf({ ...v, pitch });
     if (rayToSolid([v.x, v.y + 0.6, v.z], [x - v.x, y - v.y - 0.6, z - v.z], 1, 0.3) === Infinity) return pitch - v.pitch;
     if (pitch === CAMERA.pitch.max) break;
