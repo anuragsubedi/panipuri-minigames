@@ -36,7 +36,7 @@ export const makePicture = (kind, x, z) => {
 export const makePhoto = (photo, x, z) => ({ id: newId(), type: 'field', x, z, rot: 0, dark: false, lead: true, ...photo });
 export const makeTower = (x, z, color) => ({ id: newId(), type: 'tower', x, z, rot: 0, levels: TOWER.default, color: { ...color } });
 export const makeStack = (kind, x, z, style, levels = STACKS[kind].levels) => ({ id: newId(), type: 'stack', kind, x, z, rot: 0, levels, finish: style.finish, color: { ...style.color } });
-export const makeTree = (x, z, style, levels = 4) => ({ id: newId(), type: 'tree', x, z, rot: 0, levels, finish: style.finish, color: { ...style.color } });
+export const makeTree = (x, z, style, levels = 4, spread = 1.5) => ({ id: newId(), type: 'tree', x, z, rot: 0, levels, spread, finish: style.finish, color: { ...style.color } });
 export const makeBall = (x, z, color) => ({ id: newId(), type: 'ball', x, z, r: BALL.default, color: { ...color } });
 
 const inX = (v) => round2(clampX(v)), inZ = (v) => round2(clampZ(v));
@@ -118,7 +118,7 @@ function rebuild(p) {
     }
     case 'tower': return { id: newId(), type: 'tower', ...at, levels: Math.round(num(p.levels, TOWER.min, TOWER.max, TOWER.default)), color: cleanColor(p.color) };
     case 'stack': return Object.hasOwn(STACKS, p.kind) ? { id: newId(), type: 'stack', kind: p.kind, ...at, levels: Math.round(num(p.levels, STACK.min, STACK.max, 5)), color: cleanColor(p.color) } : null;
-    case 'tree': return { id: newId(), type: 'tree', ...at, levels: Math.round(num(p.levels, TREE.min, TREE.max, 4)), color: cleanColor(p.color) };
+    case 'tree': return { id: newId(), type: 'tree', ...at, levels: Math.round(num(p.levels, TREE.min, TREE.max, 4)), spread: num(p.spread, 1.2, 9, 1.5), color: cleanColor(p.color) };
     case 'ball': return { id: newId(), type: 'ball', x: at.x, z: at.z, r: num(p.r, BALL.min, BALL.max, BALL.default), color: cleanColor(p.color) };
     default: return null;
   }

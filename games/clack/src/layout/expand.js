@@ -132,7 +132,7 @@ function expandStack(piece, scene, part, room) {
 
 function expandTree(piece, scene, part, room) {
   const y = groundAt(piece.x, piece.z), m = finishOf(piece);
-  for (const q of treeOf(piece.levels)) {
+  for (const q of treeOf(piece.levels, piece.spread)) {
     const [dx, dz] = rotate(q.x, q.z, piece.rot), c = colorAt(piece.color, Math.round(q.u * 89), 90);
     const d = { x: piece.x + dx, y, z: piece.z + dz, yaw: piece.rot + q.yaw, s: 1, flat: false, c1: c, c2: c, m, piece: piece.id };
     if (part.dominoes.length >= room || !restsOn(d, y) || scene.occ.hit(d)) part.skipped++; else part.dominoes.push(d);

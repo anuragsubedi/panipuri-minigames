@@ -14,9 +14,9 @@ export const THEMES = {
     sky: '#ffcf9a', skyPower: 8, bounce: '#ffd9b0', ground: '#8a5a3c', fill: 0.46, env: 0.66, glass: '#ffd9a6',
   },
   evening: {
-    name: 'Evening', ink: 'light', backdrop: '#1d2030', exposure: 1.06,
-    from: [-0.22, 1, 0.16], key: '#ffc98a', keyPower: 2.9, lamps: 1,
-    sky: '#31436e', skyPower: 1.1, bounce: '#5a4a48', ground: '#2c221e', fill: 0.34, env: 0.5, glass: '#22335c',
+    name: 'Evening', ink: 'light', backdrop: '#262a3e', exposure: 1.32,
+    from: [-0.22, 1, 0.16], key: '#ffdcb0', keyPower: 3.3, lamps: 1,
+    sky: '#31436e', skyPower: 1.1, bounce: '#8a7a78', ground: '#4a3a34', fill: 0.62, env: 0.75, glass: '#22335c',
   },
 };
 export const themeOr = (id, fallback) => (Object.hasOwn(THEMES, id) ? id : fallback);

@@ -65,6 +65,29 @@ export const PRESETS = [
     },
   },
   {
+    id: 'house', name: 'Full house', note: 'Nine thousand dominoes, every surface, three pushes',
+    make() {
+      const tour = PRESETS.find((p) => p.id === 'tour').make();
+      const bloom = { ...makePicture('bloom', -18.6, -14.4), rot: QUARTER, starts: true };
+      const words = { ...makeWords('ONE BIG CLACK', 8.6, 28.6, 5), rot: QUARTER, starts: true };
+      const [wx, wz] = fieldEnd(words, 1, 0.5), [bx, bz] = fieldEnd(bloom, 1, 0.5);
+      return [
+        { ...tour[0], starts: true }, ...tour.slice(1), bloom,
+        makePath([[bx, bz], [-4, bz], [0, -14], [3, -10]], style({ color: fade(3, 4), bridge: false })),
+        words,
+        makePath([[wx, wz], [wx + 1.5, wz], [wx + 3, 31], [wx + 1, 34.6], [10, 35], [-8, 35]], style({ color: fade(5, 3) })),
+      ];
+    },
+  },
+  {
+    id: 'galaxy', name: 'Galaxy', note: 'Six small arms wind out from one middle',
+    make() {
+      const turns = 3.1, arm = Array.from({ length: 90 }, (_, i) => { const u = i / 89, a = u * turns * Math.PI * 2, r = 2 + u * 17; return [4 + Math.sin(a) * r, 17.6 - Math.cos(a) * r]; });
+      const base = makePath(arm, style({ size: 0.7, finish: 'glass' }));
+      return repeatAround(base, 6, 4, 17.6).map((p, i) => ({ ...p, color: [fade(6, 7), fade(5, 4), fade(7, 1)][i % 3] }));
+    },
+  },
+  {
     id: 'hello', name: 'Hello', note: 'A spiral that spells something',
     make() {
       const words = makeWords('HELLO!', 2, 20, 0);
@@ -91,8 +114,10 @@ export const PRESETS = [
   {
     id: 'skyline', name: 'Skyline', note: 'One push splits in four and levels a city',
     make() {
-      const tree = { ...makeTree(16, -13, style({ color: fade(8, 5) }), 2), rot: QUARTER };
-      return [makePath([[7.8, -21], [8.6, -20.4], [8.7, -15], [9.4, -13.2], [10.2, -13]], style({ color: solid(8) })), tree];
+      const tree = makeTree(2, 9, style({ color: fade(8, 5) }), 2, 6.6), end = 19.46;
+      const wood = (a, b) => style({ finish: 'wood', color: fade(a, b) });
+      const put = (kind, k, levels, deep, look) => makeStack(kind, 2 + (k - 1.5) * 6.6, end + deep, look, levels);
+      return [tree, put('pyramid', 0, 3, 5.96, wood(1, 0)), put('wall', 1, 9, 7, wood(8, 4)), put('wall', 2, 7, 5.96, wood(5, 8)), put('pyramid', 3, 3, 5.96, wood(2, 3))];
     },
   },
   {
