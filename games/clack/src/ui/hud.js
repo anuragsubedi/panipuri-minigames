@@ -9,6 +9,7 @@ import { SHAPES } from '../layout/shapes.js';
 import { STACKS } from '../layout/stacks.js';
 import { SOUNDS } from '../audio/sound.js';
 import { THEMES } from '../view/themes.js';
+import { MODES } from '../input/modes.js';
 import { icon } from './icons.js';
 
 const VIEW_NAMES = { auto: 'Auto', chase: 'Chase', top: 'Above', free: 'Free' };
@@ -48,9 +49,20 @@ export function createHud(root, on) {
   const top = el('div', { class: 'corner' }, [count, undo, redo, button('Go to', 'fit', () => open('places')), button('Menu', 'menu', () => open('menu'))]);
 
   // Build dock
-  const tools = { move: labelled('Move', 'move', () => on.tool('move')), draw: labelled('Draw', 'draw', () => on.tool('draw')) };
-  const go = el('button', { class: 'go', attrs: { type: 'button' }, on: { click: on.topple } }, [icon('tip'), el('span', { text: 'Topple' })]);
-  const buildDock = el('div', { class: 'dock' }, [tools.move, tools.draw, labelled('Add', 'add', () => open('add')), labelled('Style', 'style', () => open('style')), labelled('Shots', 'camera', () => open('shots')), go]);
+  const modeButtons = Object.fromEntries(Object.entries(MODES).map(([id, m]) => [id, el('button', { class: 'mode', attrs: { type: 'button' }, on: { click: () => on.mode(id) } }, [icon(m.icon), el('span', { text: m.name })])]));
+  const modes = el('div', { class: 'modes', attrs: { role: 'group', 'aria-label': 'Mode' } }, Object.values(modeButtons));
+  const topple = () => el('button', { class: 'go', attrs: { type: 'button' }, on: { click: on.topple } }, [icon('tip'), el('span', { text: 'Topple' })]);
+  const goes = [topple(), topple()], draw = labelled('Draw', 'draw', on.draw);
+  const remix = labelled('Edit a copy', 'remix', on.remix);
+  const buildDock = el('div', { class: 'dock dock--build' }, [draw, labelled('Add', 'add', () => open('add')), labelled('Style', 'style', () => open('style')), labelled('Shots', 'camera', () => open('shots')), labelled('Builds', 'folder', () => open('builds')), goes[0]]);
+  const viewDock = el('div', { class: 'dock dock--view' }, [labelled('Builds', 'folder', () => open('builds')), remix, goes[1]]);
+
+  // An empty sandbox offers a first step instead of a blank floor.
+  const big = (text, name, click) => el('button', { class: 'first', attrs: { type: 'button' }, on: { click } }, [icon(name), el('span', { text })]);
+  const firstSteps = el('div', { class: 'firsts', attrs: { hidden: '' } }, [
+    el('b', { text: 'Your own room. How do you want to start?' }),
+    el('div', { class: 'firsts__row' }, [big('Draw a line', 'draw', on.draw), big('Add a shape', 'add', () => open('add')), big('Surprise me', 'stack', on.surprise)]),
+  ]);
 
   // Play dock
   const views = choice('Camera', Object.entries(VIEW_NAMES), on.view);
@@ -61,11 +73,27 @@ export function createHud(root, on) {
 
   // Selected piece
   const less = button('Smaller', 'minus', () => on.resize(-1)), more = button('Bigger', 'plus', () => on.resize(1));
-  const starts = button('Topple starts here', 'flag', on.starts);
+  const starts = button('Push this domino first', 'flag', on.starts);
   const picked = el('div', { class: 'picked' }, [
     button('Turn left', 'left', () => on.turn(-1)), button('Turn right', 'right', () => on.turn(1)), less, more, starts,
-    button('Copy', 'copy', on.copy), button('Delete', 'bin', on.remove),
+    button('Copy', 'copy', on.copy), button('Delete', 'bin', on.remove), button('Done', 'done', on.done, 'tool tool--done'),
   ]);
+
+  // A thumb-sized handle that turns and tilts the view, for those who never find the two-finger twist.
+  const turner = el('button', { class: 'turner', attrs: { type: 'button', 'aria-label': 'Turn the view. Drag, or use the arrow keys' } }, [icon('turn'), el('span', { text: 'Turn' })]);
+  let from0 = null, turned = false;
+  turner.addEventListener('pointerdown', (e) => { turner.setPointerCapture(e.pointerId); from0 = { x: e.clientX, y: e.clientY }; turned = false; });
+  turner.addEventListener('pointermove', (e) => {
+    if (!from0) return;
+    const dx = e.clientX - from0.x, dy = e.clientY - from0.y;
+    if (!turned && Math.hypot(dx, dy) < 5) return;
+    turned = true;
+    from0 = { x: e.clientX, y: e.clientY };
+    on.turnView(dx * 1.5, dy * 1.5);
+  });
+  for (const type of ['pointerup', 'pointercancel']) turner.addEventListener(type, () => { from0 = null; });
+  turner.addEventListener('click', () => { if (!turned) say('Drag this button to turn and tilt the view'); turned = false; });
+  turner.addEventListener('keydown', (e) => { const step = { ArrowLeft: [-20, 0], ArrowRight: [20, 0], ArrowUp: [0, -14], ArrowDown: [0, 14] }[e.key]; if (step) { e.preventDefault(); e.stopPropagation(); on.turnView(...step); } });
 
   // Sheets
   const words = el('input', { class: 'field', attrs: { type: 'text', maxlength: LIMITS.textLength, placeholder: 'HAPPY BIRTHDAY', 'aria-label': 'Words', autocomplete: 'off', enterkeyhint: 'done' } });
@@ -110,25 +138,29 @@ export function createHud(root, on) {
   const saved = el('div', { class: 'list' });
   const themes = choice('Light', Object.entries(THEMES).map(([id, t]) => [id, t.name]), on.theme);
   const sounds = choice('Sound', SOUNDS.map((s) => [s, SOUND_NAMES[s]]), on.sound);
+  const saveGroup = el('div', { class: 'group' }, [saveForm]);
+  const buildsSheet = sheet('Builds', [
+    el('div', { class: 'group' }, [el('button', { class: 'idea idea--mine', attrs: { type: 'button' }, on: { click: () => { on.mine(); close(); } } }, [el('b', { text: 'My sandbox' }), el('small', { text: 'The room you’re building' })]), saveGroup, saved]),
+    el('div', { class: 'group' }, [el('h3', { text: 'Ready-made, to watch or copy' }), el('div', { class: 'ideas' }, PRESETS.map((p) => el('button', { class: 'idea', attrs: { type: 'button' }, on: { click: () => { on.preset(p.id); close(); } } }, [el('b', { text: p.name }), el('small', { text: p.note })])))]),
+  ]);
+  const clear = el('button', { class: 'clear', attrs: { type: 'button' }, on: { click: () => { on.clear(); close(); } } }, [icon('bin'), el('span', { text: 'Clear room' })]);
   const menuSheet = sheet('Menu', [
-    el('div', { class: 'group' }, [el('h3', { text: 'Ready-made builds' }), el('div', { class: 'ideas' }, PRESETS.map((p) => el('button', { class: 'idea', attrs: { type: 'button' }, on: { click: () => { on.preset(p.id); close(); } } }, [el('b', { text: p.name }), el('small', { text: p.note })])))]),
-    el('div', { class: 'group' }, [el('h3', { text: 'My builds' }), saveForm, saved]),
     el('div', { class: 'group' }, [el('h3', { text: 'Light' }), themes.node]),
     el('div', { class: 'group' }, [el('h3', { text: 'Sound' }), sounds.node]),
-    el('div', { class: 'group group--end' }, [el('button', { class: 'mini mini--main', text: 'Share a link', attrs: { type: 'button' }, on: { click: on.share } }), el('button', { class: 'mini', text: 'Clear the room', attrs: { type: 'button' }, on: { click: () => { on.clear(); close(); } } })]),
+    el('div', { class: 'group group--end' }, [el('button', { class: 'mini mini--main', text: 'Share a link', attrs: { type: 'button' }, on: { click: on.share } })]),
   ]);
 
   const placesSheet = sheet('Go to', [
-    el('div', { class: 'chips' }, [chip('My whole build', () => { on.fit(); close(); }, 'chip--main'), ...PLACES.map((p) => chip(p.name, () => { on.visit(p.id); close(); }))]),
+    el('div', { class: 'chips' }, [chip('Everything here', () => { on.fit(); close(); }, 'chip--main'), ...PLACES.map((p) => chip(p.name, () => { on.visit(p.id); close(); }))]),
     el('p', { class: 'hint', text: 'Double-tap any table or the floor to go there.' }),
   ]);
   const statsRow = toggle('Show numbers', 'Frames per second and domino counts, for feedback', on.stats);
   const qualities = choice('Graphics', [['auto', 'Auto'], ['low', 'Light'], ['medium', 'Medium'], ['high', 'Full']], on.quality);
   menuSheet.lastChild.insertBefore(el('div', { class: 'group' }, [el('h3', { text: 'Graphics' }), qualities.node, statsRow.node]), menuSheet.lastChild.lastChild);
-  const sheets = { places: placesSheet, add: addSheet, style: styleSheet, shots: shotSheet, menu: menuSheet };
+  const sheets = { places: placesSheet, builds: buildsSheet, add: addSheet, style: styleSheet, shots: shotSheet, menu: menuSheet };
   const hint = el('p', { class: 'coach' });
   const stats = el('pre', { class: 'stats', attrs: { 'aria-hidden': 'true', hidden: '' } });
-  root.append(surface, top, tally, stats, picked, hint, toast, el('div', { class: 'docks' }, [buildDock, playDock]), ...Object.values(sheets));
+  root.append(surface, top, clear, tally, stats, picked, hint, toast, turner, firstSteps, el('div', { class: 'docks' }, [modes, viewDock, buildDock, playDock]), ...Object.values(sheets));
 
   function group(title, items, note) {
     return el('div', { class: 'group' }, [el('h3', { text: title }), note && el('p', { class: 'hint', text: note }), el('div', { class: 'chips' }, items)]);
@@ -158,27 +190,32 @@ export function createHud(root, on) {
     if (inside) (from?.isConnected ? from : surface).focus?.({ preventScroll: true });
   }
 
+  function say(text, ms = 2600) {
+    toast.textContent = text;
+    toast.classList.add('is-on');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove('is-on'), ms);
+  }
   const press = (b, v) => b.setAttribute('aria-pressed', String(Boolean(v)));
   return {
     surface, open, close,
     get opened() { return opened; },
-    say(text, ms = 2600) {
-      toast.textContent = text;
-      toast.classList.add('is-on');
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => toast.classList.remove('is-on'), ms);
-    },
+    say,
     tally(text) { if (tally.textContent !== text) tally.textContent = text; },
     stats(text) { stats.textContent = text; },
     /** @param {object} s everything the controls show */
     update(s) {
-      root.dataset.mode = s.playing ? 'play' : 'build';
+      root.dataset.mode = s.playing ? 'play' : s.mode;
       root.dataset.ink = THEMES[s.theme].ink;
       count.textContent = `${s.count.toLocaleString('en')} ${s.count === 1 ? 'domino' : 'dominoes'}`;
       undo.disabled = !s.canUndo; redo.disabled = !s.canRedo;
-      for (const [id, b] of Object.entries(tools)) press(b, s.tool === id);
-      go.disabled = !s.count || s.loading;
-      go.lastChild.textContent = s.loading ? 'Loading…' : 'Topple';
+      for (const [id, b] of Object.entries(modeButtons)) press(b, s.mode === id);
+      press(draw, s.drawing);
+      for (const go of goes) { go.disabled = !s.count || s.loading; go.lastChild.textContent = s.loading ? 'Loading…' : 'Topple'; }
+      firstSteps.hidden = !s.first;
+      saveGroup.hidden = s.mode !== 'sandbox';
+      clear.hidden = s.mode !== 'sandbox' || s.playing || !s.count;
+      remix.lastChild.textContent = s.showing ? 'Edit a copy' : 'Edit';
       views.set(s.view); speeds.set(s.speed);
       picked.hidden = s.playing || !s.selected;
       if (s.selected) {

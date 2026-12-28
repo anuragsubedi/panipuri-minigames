@@ -12,7 +12,7 @@
 - **Phase** — check touch interaction and sound on a phone (D-036).
 - **LoopSketch** — exact touch controls alongside Photo edges, Silhouette and Nepal (D-037, D-038). Physical phone camera capture still needs a check.
 - **Clack v0.1 (early)** — 3D domino room, live for playtesting at the user's request (D-041 to D-043). Tested in headless Chromium and Node only: sound by ear, touch feel, heat and frame rate on a real iPhone or iPad are open.
-- 186 tests passing (`npm test`).
+- 200 tests passing (`npm test`).
 - `README.md` + `start.command` for non-technical players.
 - **Live site:** https://anuragsubedi.github.io/panipuri-minigames/. GitHub Pages serves the **`live`** branch (release branch, D-025); every push publishes.
 
@@ -137,3 +137,8 @@ All seven apps share touch handling and a browser-zoom link in help. Phase and O
 - New toy: a 3D room with two tables, a sideboard, a stool and a rug. The user chose the domino idea, asked for a whole room, PBR materials and strong audio, then asked to publish the version in progress to playtest it.
 - Every preset topples completely from its own push in Node.  v0.2 on the branch adds Full house (9,066), Galaxy and Skyline and a brighter evening. `?stats` or Menu → Show numbers displays frame rate and counts for playtest reports.
 - Known rough edges: tight scribbles can stop partway; wide falls run in slow motion on weaker devices; no WebKit check from the cloud.
+
+### 2026-12-28 — Clack v0.3 (branch, from the first phone playtest)
+
+- View and Sandbox, page zoom always blocked and undone (D-044, D-045), camera that keeps the room under the finger, flick, twist, Turn button, first steps in an empty room, Surprise me.
+- Checked with touch emulation in Chromium at 390 px: 40 random gestures in View change nothing; a first build needs two taps before drawing and one more to topple. Clear room and its undo, a chosen push, and a chain stopping at a gap are tested. Edge on iPhone uses WebKit, which the cloud can't run, so the focus zoom itself could not be reproduced.

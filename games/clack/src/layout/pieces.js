@@ -63,21 +63,15 @@ export function stretchPiece(p, factor) {
   return { ...p, pts: p.pts.map(([x, z]) => [inX(cx + (x - cx) * factor), inZ(cz + (z - cz) * factor)]) };
 }
 
-/** The same line `times` over, turned evenly around a point. All of them start together. */
+/** The same line `times` over, turned evenly around a point. */
 export function repeatAround(p, times, cx, cz) {
   return Array.from({ length: times }, (_, k) => {
     const a = (k / times) * Math.PI * 2;
-    return { ...p, id: newId(), pts: p.pts.map(([x, z]) => { const [u, v] = rotate(x - cx, z - cz, a); return [inX(cx + u), inZ(cz + v)]; }), ...(times > 1 ? { starts: true } : {}) };
+    return { ...p, id: newId(), pts: p.pts.map(([x, z]) => { const [u, v] = rotate(x - cx, z - cz, a); return [inX(cx + u), inZ(cz + v)]; }) };
   });
 }
 
-export const copyPiece = ({ starts, ...p }) => movePiece({ ...structuredClone(p), id: newId() }, 1.6, 1.6);
-
-/** Pieces that Topple sets off: the marked ones, or the first piece that can fall. */
-export function starters(pieces) {
-  const marked = pieces.filter((p) => p.starts && p.type !== 'ball');
-  return marked.length ? marked : pieces.filter((p) => p.type !== 'ball').slice(0, 1);
-}
+export const copyPiece = ({ starts, startAt, ...p }) => movePiece({ ...structuredClone(p), id: newId() }, 1.6, 1.6);
 
 const num = (v, lo, hi, fallback) => (typeof v === 'number' && Number.isFinite(v) ? clamp(v, lo, hi) : fallback);
 const hex = (v) => (typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v : '#888888');
@@ -91,7 +85,7 @@ function cleanColor(c) {
 export function cleanPiece(p) {
   const piece = rebuild(p);
   if (piece && FINISHES.some((f) => f.id === p.finish)) piece.finish = p.finish;
-  return piece && p.starts === true ? { ...piece, starts: true } : piece;
+  return piece && p.starts === true ? { ...piece, starts: true, ...(p.startAt > 0 ? { startAt: Math.round(num(p.startAt, 0, LIMITS.dominoes, 0)) } : {}) } : piece;
 }
 
 function rebuild(p) {

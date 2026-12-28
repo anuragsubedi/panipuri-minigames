@@ -12,6 +12,7 @@
   --on-ink: #fffdf9;
   --go: #d9431e;
   --lift: 0 10px 30px -12px rgba(40, 24, 10, 0.45), 0 2px 6px rgba(40, 24, 10, 0.12);
+  --dock: 70px;
   --safe-l: max(12px, env(safe-area-inset-left, 0px));
   --safe-r: max(12px, env(safe-area-inset-right, 0px));
   --safe-b: max(12px, env(safe-area-inset-bottom, 0px));
@@ -29,6 +30,12 @@
     --on-ink: #1d1a17;
     --lift: 0 12px 32px -12px rgba(0, 0, 0, 0.8), 0 2px 6px rgba(0, 0, 0, 0.35);
   }
+}
+
+body {
+  position: fixed;
+  inset: 0;
+  transform-origin: 0 0;
 }
 
 html,
@@ -113,6 +120,32 @@ body {
   box-shadow: var(--lift);
 }
 
+/* Under the corner buttons, well away from Topple. */
+.clear {
+  position: absolute;
+  z-index: 1;
+  top: calc(var(--safe-t) + 54px);
+  right: var(--safe-r);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 14px 0 10px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--panel);
+  color: inherit;
+  box-shadow: var(--lift);
+  font-size: 13.5px;
+  font-weight: 650;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.has-sheet .clear {
+  display: none;
+}
+
 .count {
   padding: 0 8px 0 12px;
   font-size: 13px;
@@ -170,9 +203,72 @@ body {
   left: var(--safe-l);
   right: var(--safe-r);
   bottom: var(--safe-b);
-  display: grid;
-  justify-items: center;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
   pointer-events: none;
+}
+
+/* What one finger does. Kept apart from the actions, so the mode is never in doubt. */
+.modes {
+  pointer-events: auto;
+  display: flex;
+  gap: 2px;
+  padding: 5px;
+  border-radius: 20px;
+  background: var(--panel);
+  box-shadow: var(--lift);
+}
+
+.mode {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 2px;
+  min-width: 62px;
+  min-height: 52px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 15px;
+  background: none;
+  color: inherit;
+  font-size: 11.5px;
+  font-weight: 650;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.mode[aria-pressed='true'] {
+  background: var(--on);
+  color: var(--on-ink);
+}
+
+.turner {
+  position: absolute;
+  z-index: 2;
+  left: var(--safe-l);
+  bottom: calc(var(--safe-b) + var(--dock) + 68px);
+  display: grid;
+  place-items: center;
+  align-content: center;
+  width: 60px;
+  height: 60px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--panel);
+  color: inherit;
+  box-shadow: var(--lift);
+  font-size: 11px;
+  font-weight: 650;
+  cursor: grab;
+  touch-action: none;
+}
+
+.tool--done {
+  background: var(--on);
+  color: var(--on-ink);
 }
 
 .dock {
@@ -186,10 +282,13 @@ body {
   box-shadow: var(--lift);
 }
 
-.app[data-mode='build'] .dock--play,
-.app[data-mode='play'] .dock:not(.dock--play),
+.app:not([data-mode='play']) .dock--play,
+.app:not([data-mode='sandbox']) .dock--build,
+.app:not([data-mode='view']) .dock--view,
+.app[data-mode='play'] .modes,
 .app[data-mode='play'] .corner,
-.app[data-mode='build'] .tally {
+.app[data-mode='view'] .corner > :nth-child(-n + 3):not(.count),
+.app:not([data-mode='play']) .tally {
   display: none;
 }
 
@@ -282,7 +381,7 @@ body {
 }
 
 .coach {
-  bottom: calc(var(--safe-b) + 78px);
+  bottom: calc(var(--safe-b) + var(--dock) + 8px);
   padding: 9px 16px;
   border-radius: 999px;
   background: var(--on);
@@ -310,7 +409,7 @@ body {
   position: absolute;
   z-index: 2;
   left: 50%;
-  bottom: calc(var(--safe-b) + 74px);
+  bottom: calc(var(--safe-b) + var(--dock) + 4px);
   transform: translateX(-50%);
   display: flex;
   padding: 3px;
@@ -321,8 +420,59 @@ body {
 
 .picked:not([hidden]) ~ .coach,
 .has-sheet .picked,
+.has-sheet .turner,
 .has-sheet .coach {
   display: none;
+}
+
+/* First steps in an empty sandbox */
+.firsts {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  top: 42%;
+  transform: translate(-50%, -50%);
+  display: grid;
+  gap: 12px;
+  width: min(400px, calc(100% - 32px));
+  padding: 16px;
+  border-radius: 22px;
+  background: var(--panel);
+  box-shadow: var(--lift);
+  text-align: center;
+}
+
+.has-sheet .firsts {
+  display: none;
+}
+
+.firsts__row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.first {
+  display: grid;
+  gap: 6px;
+  justify-items: center;
+  align-content: center;
+  min-height: 84px;
+  padding: 8px 4px;
+  border: 1px solid var(--panel-line);
+  border-radius: 16px;
+  background: none;
+  color: inherit;
+  font-size: 14px;
+  font-weight: 650;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.first:first-child {
+  border-color: transparent;
+  background: var(--on);
+  color: var(--on-ink);
 }
 
 /* Sheets */
@@ -331,12 +481,12 @@ body {
   position: absolute;
   z-index: 4;
   left: 50%;
-  bottom: calc(var(--safe-b) + 72px);
+  bottom: calc(var(--safe-b) + var(--dock) + 2px);
   transform: translateX(-50%);
   display: flex;
   flex-direction: column;
   width: min(430px, calc(100% - var(--safe-l) - var(--safe-r)));
-  max-height: min(62dvh, 560px);
+  max-height: min(62dvh, 560px, calc(100dvh - var(--safe-b) - var(--dock) - var(--safe-t) - 60px));
   border-radius: 22px;
   background: var(--panel);
   box-shadow: var(--lift);
@@ -370,11 +520,8 @@ body {
 
 .group {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
-}
-
-.group--end {
-  grid-template-columns: 1fr 1fr;
 }
 
 .hint {
@@ -411,6 +558,10 @@ body {
 
 .mini:disabled {
   opacity: 0.4;
+}
+
+.inline > .mini {
+  flex: none;
 }
 
 .inline {
@@ -578,7 +729,30 @@ body {
 }
 
 /* Narrow phones */
-@media (max-width: 480px) {
+@media (max-width: 560px) {
+  :root {
+    --dock: 126px;
+  }
+
+  .docks {
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .modes {
+    width: 100%;
+  }
+
+  .mode {
+    flex: 1;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    min-height: 46px;
+    font-size: 14px;
+  }
+
   .topbar .topbar__how,
   .topbar .topbar__sep,
   .brand__name,
@@ -612,8 +786,41 @@ body {
   }
 }
 
+@media (max-width: 380px) {
+  .tool--named {
+    font-size: 11px;
+  }
+
+  .dock--build .go .icon {
+    display: none;
+  }
+
+  .dock--build .go {
+    padding: 0 9px;
+    margin-left: 2px;
+    font-size: 14px;
+  }
+
+  .dock--build .tool--named {
+    min-width: 40px;
+  }
+}
+
 /* Phones held sideways: sheets move to the side so the table stays in view. */
 @media (orientation: landscape) and (max-height: 540px) {
+  :root {
+    --dock: 58px;
+  }
+
+  .mode {
+    min-height: 44px;
+    min-width: 54px;
+  }
+
+  .turner {
+    bottom: calc(var(--safe-b) + 4px);
+  }
+
   .sheet {
     left: auto;
     right: var(--safe-r);
@@ -631,14 +838,6 @@ body {
 
   .go {
     min-height: 44px;
-  }
-
-  .picked {
-    bottom: calc(var(--safe-b) + 62px);
-  }
-
-  .coach {
-    bottom: calc(var(--safe-b) + 66px);
   }
 
   .tally {
@@ -680,3 +879,15 @@ body {
 .stats[hidden] { display: none; }
 
 .app[data-mode='none'] > :not(.toast) { display: none; }
+
+/* The keyboard is open: lift the sheet above it and give the text box all the room there is. */
+.has-keyboard .sheet {
+  top: auto;
+  bottom: calc(var(--keyboard) + 8px);
+  max-height: calc(100% - var(--keyboard) - var(--safe-t) - 16px);
+}
+
+.has-keyboard .docks,
+.has-keyboard .turner {
+  display: none;
+}

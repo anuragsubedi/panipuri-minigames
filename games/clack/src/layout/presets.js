@@ -45,7 +45,10 @@ function inAndOut(cx, cz, r, turns, a0) {
 
 const moved = (list, dx, dz) => list.map((p) => movePiece(p, dx, dz));
 
-export const PRESETS = [
+/** A preset is staged: it starts where it says, or at its first piece. */
+const staged = (pieces) => (pieces.some((p) => p.starts) ? pieces : pieces.map((p, i) => (i ? p : { ...p, starts: true })));
+
+const BUILDS = [
   {
     id: 'tour', name: 'Grand tour', note: 'Along the sideboard, over two tables, into a sunset',
     make() {
@@ -67,7 +70,7 @@ export const PRESETS = [
   {
     id: 'house', name: 'Full house', note: 'Nine thousand dominoes, every surface, three pushes',
     make() {
-      const tour = PRESETS.find((p) => p.id === 'tour').make();
+      const tour = BUILDS.find((p) => p.id === 'tour').make();
       const bloom = { ...makePicture('bloom', -18.6, -14.4), rot: QUARTER, starts: true };
       const words = { ...makeWords('ONE BIG CLACK', 8.6, 28.6, 5), rot: QUARTER, starts: true };
       const [wx, wz] = fieldEnd(words, 1, 0.5), [bx, bz] = fieldEnd(bloom, 1, 0.5);
@@ -84,7 +87,7 @@ export const PRESETS = [
     make() {
       const turns = 3.1, arm = Array.from({ length: 90 }, (_, i) => { const u = i / 89, a = u * turns * Math.PI * 2, r = 2 + u * 17; return [4 + Math.sin(a) * r, 17.6 - Math.cos(a) * r]; });
       const base = makePath(arm, style({ size: 0.7, finish: 'glass' }));
-      return repeatAround(base, 6, 4, 17.6).map((p, i) => ({ ...p, color: [fade(6, 7), fade(5, 4), fade(7, 1)][i % 3] }));
+      return repeatAround(base, 6, 4, 17.6).map((p, i) => ({ ...p, starts: true, color: [fade(6, 7), fade(5, 4), fade(7, 1)][i % 3] }));
     },
   },
   {
@@ -101,7 +104,7 @@ export const PRESETS = [
     make() {
       const arm = Array.from({ length: 30 }, (_, i) => { const u = i / 29, a = u * 2.3, r = 3.4 + u * 15; return [2 + Math.sin(a) * r, 16 - Math.cos(a) * r]; });
       const arms = repeatAround(makePath(arm, style({ color: fade(0, 2), finish: 'metal' })), 24, 2, 16);
-      return arms.map((p, i) => ({ ...p, color: i % 2 ? fade(6, 7) : fade(4, 3) }));
+      return arms.map((p, i) => ({ ...p, starts: true, color: i % 2 ? fade(6, 7) : fade(4, 3) }));
     },
   },
   {
@@ -153,3 +156,5 @@ export const PRESETS = [
     },
   },
 ];
+
+export const PRESETS = BUILDS.map((b) => ({ ...b, make: () => staged(b.make()) }));

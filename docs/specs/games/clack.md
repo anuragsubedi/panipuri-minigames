@@ -45,8 +45,15 @@ Measured on a cloud computer, not on a phone.
 - Sound: transient + body + room, shuffled takes, voice budget by loudness, one shared reverb, limiter, unlock on touch.
 - Touch: 44 pt targets, undo instead of confirmations, one verb of onboarding, reduced motion respected.
 
+## Rules from playtests
+
+- The page view never changes, whatever the player does. Browser zoom is not a feature here (D-044).
+- Looking around must never be able to move a build (D-045).
+- Building your own comes before watching someone else's: two taps from opening to the first domino.
+
 ## Next
 
 1. Playtest findings from real devices.
 2. Lines that never stop in a tight scribble (about 7 in 10 random scribbles fall completely today).
-3. More tricks from the "not yet" list.
+3. A size setting for buttons, icons and text, inside the game. All sizes are in `styles/app.css`.
+4. More tricks from the "not yet" list.

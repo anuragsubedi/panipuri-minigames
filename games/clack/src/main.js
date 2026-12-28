@@ -2,16 +2,19 @@
 import { CAMERA, FIELD, FINISHES, LIMITS, BALL, STACK, TOWER, TREE } from './config.js';
 import { createSound, SOUNDS } from './audio/sound.js';
 import { photoToCells } from './input/photo.js';
+import { MODES, dragDoes, tapDoes } from './input/modes.js';
 import { listen } from './input/pointer.js';
 import { cleanLayout, cleanShot, decodeLayout, encodeLayout, packLayout } from './layout/codec.js';
 import { addPiece, expandLayout, finishScene } from './layout/expand.js';
 import { amend, record, redo, startHistory, undo } from './layout/history.js';
 import { clamp, rotate } from './layout/math.js';
 import * as P from './layout/pieces.js';
+import { pushAt, pushes, stoppedAt, surprise } from './layout/start.js';
 import { PRESETS } from './layout/presets.js';
 import { loadPhysics, startRun } from './physics/client.js';
-import { PLACES, ROOM, RUG, clampX, clampZ, furnitureAt, groundAt } from './room.js';
+import { PLACES, ROOM, RUG, clampX, clampZ, furnitureAt, groundAt, landing } from './room.js';
 import * as store from './storage.js';
+import { fitPage } from './ui/fit-page.js';
 import { createHud } from './ui/hud.js';
 import { createDirector, VIEWS } from './view/director.js';
 import { createRig, eyeOf, framePoints } from './view/camera-rig.js';
@@ -22,34 +25,47 @@ const root = document.getElementById('app');
 const dark = matchMedia('(prefers-color-scheme: dark)').matches;
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const prefs = store.loadPrefs();
+fitPage(root);
 
 let history = startHistory({ pieces: [], shots: [], theme: '' });
 let built = expandLayout([]);
-let tool = 'move', selected = null, style = { ...P.DEFAULT_STYLE, color: { ...P.DEFAULT_STYLE.color } };
+/** View shows a room and never changes it; Sandbox is the player's own. `show` is a build on show in View. */
+let mode = 'view', drawing = false, show = null, mood = null;
+let selected = null, style = { ...P.DEFAULT_STYLE, color: { ...P.DEFAULT_STYLE.color } };
 let view = VIEWS.includes(prefs.view) ? prefs.view : 'auto', speed = 1, sound = SOUNDS.includes(prefs.sound) ? prefs.sound : 'real';
 let physics = null, loading = false, finished = false, rising = null, quality = ['low', 'medium', 'high'].includes(prefs.quality) ? prefs.quality : 'auto', level = 'medium';
 let repeat = 1, stats = prefs.stats === true || new URLSearchParams(location.search).has('stats');
-let stroke = null, grab = null, learned = Boolean(prefs.learned), keepOld = null;
-const layout = () => history.now;
+/** The domino last tapped in Sandbox, and the one where a chain stopped. */
+let tapped = -1, broke = -1;
+let stroke = null, grab = null, learned = Boolean(prefs.learned);
+const layout = () => (mode === 'view' && show ? show : history.now);
 
 const hud = createHud(root, {
-  tool: setTool, topple, reset, undo: () => step(undo), redo: () => step(redo), fit: () => rig.aim(fitView()), visit,
+  mode(id) { if (id !== mode) { if (id === 'view' && history.now.pieces.length) show = null; setMode(id); if (layout().pieces.length) hud.say(MODES[id].about); } },
+  draw() { setDrawing(!drawing); }, done: () => select(null),
+  mine() { show = null; setMode(mode, true); },
+  remix() {
+    if (show) { const copyOf = show; show = null; mode = 'sandbox'; const had = history.now.pieces.length; load({ ...copyOf, pieces: copyOf.pieces.map((p) => ({ ...p })) }); hud.say(had ? 'Copied into your sandbox. Undo brings back what was there' : 'Copied into your sandbox. Change anything you like'); } else setMode('sandbox');
+  },
+  surprise() { change({ pieces: surprise(P, Math.random) }); rig.aim(fitView()); hud.say('Tap Topple, or tap a piece to change it'); },
+  turnView: (dx, dy) => turnView(dx, dy), topple, reset, undo: () => step(undo), redo: () => step(redo), fit: () => rig.aim(fitView()), visit,
   quality(v) { quality = v; savePrefs(); setLevel(v === 'auto' ? firstLevel() : v); refresh(); },
   repeat(v) { repeat = v; refresh(); }, stats(v) { stats = v; savePrefs(); refresh(); },
-  view(v) { view = v; if (v === 'free') hud.say('Drag to turn, two fingers to slide and zoom'); savePrefs(); refresh(); },
+  view(v) { view = v; if (v === 'free') hud.say('Drag to slide, pinch to zoom, Turn to look around'); savePrefs(); refresh(); },
   speed(v) { speed = v; refresh(); },
   sound(v) { sound = clacks.mode = v; clacks.unlock(); savePrefs(); refresh(); },
-  theme(v) { change({ theme: v }); },
+  theme(v) { if (mode === 'view') { mood = v; showBuilt(); refresh(); } else { mood = null; change({ theme: v }); } },
   add, addWords: (text) => place(P.makeWords(text, 0, 0, style.color.a)),
   async addPhoto(file) {
     hud.say('Turning your photo into dominoes…', 6000);
     try { place(P.makePhoto(await photoToCells(file), 0, 0)); hud.say('Your photo appears as they fall'); } catch { hud.say('That file didn’t open as a picture'); }
   },
   style: restyle, turn: (d) => edit((p) => P.turnPiece(p, (d * Math.PI) / 12)), resize, copy, remove,
-  starts() { const on = P.starters(layout().pieces).some((p) => p.id === selected); edit((p) => ({ ...p, starts: !on })); if (on && P.starters(layout().pieces).some((p) => p.id === selected)) hud.say('The first piece starts when no other is marked'); },
+  /** The push goes to the very domino that was tapped to pick the piece. */
+  starts() { if (tapped < 0) return; change({ pieces: pushAt(layout().pieces, built, tapped) }); hud.say('Topple will push this domino'); },
   addShot() { const shot = cleanShot(rig.goal); change({ shots: [...layout().shots, shot] }); hud.say('Camera placed'); },
   goShot: (i) => rig.aim(layout().shots[i]), removeShot: (i) => change({ shots: layout().shots.filter((_, k) => k !== i) }),
-  preset(id) { load({ pieces: PRESETS.find((p) => p.id === id).make(), shots: [], theme: layout().theme }); },
+  preset(id) { present({ pieces: PRESETS.find((p) => p.id === id).make(), shots: [], theme: '' }); },
   save(name) {
     if (!layout().pieces.length) { hud.say('Build something first'); return false; }
     const list = [{ name: name || `Build ${store.loadBuilds().length + 1}`, count: built.dominoes.length, at: Date.now(), layout: packLayout(layout()) }, ...store.loadBuilds()];
@@ -58,9 +74,9 @@ const hud = createHud(root, {
     hud.builds(store.loadBuilds());
     return ok;
   },
-  load(i) { const l = cleanLayout(store.loadBuilds()[i]?.layout); if (l) load(l); else hud.say('That build can’t be opened'); },
+  load(i) { const l = cleanLayout(store.loadBuilds()[i]?.layout); if (!l) hud.say('That build can’t be opened'); else if (mode === 'sandbox') load(l); else present(l); },
   forget(i) { store.saveBuilds(store.loadBuilds().filter((_, k) => k !== i)); hud.builds(store.loadBuilds()); },
-  share, clear() { if (layout().pieces.length) { change({ pieces: [], shots: [] }); hud.say('Cleared. Undo brings it back'); } },
+  share, clear() { if (layout().pieces.length) { drawing = false; change({ pieces: [], shots: [] }); hud.say('A blank room. Undo brings it all back'); } },
 });
 let stage;
 try { stage = createStage(hud.surface); } catch (e) {
@@ -76,7 +92,7 @@ clacks.mode = sound;
 
 // ————— Layout changes
 
-const themeNow = () => themeOr(layout().theme, dark ? 'evening' : 'day');
+const themeNow = () => themeOr(mood ?? layout().theme, dark ? 'evening' : 'day');
 const pieceOf = (id) => layout().pieces.find((p) => p.id === id) ?? null;
 
 function rebuild() {
@@ -94,6 +110,7 @@ function showBuilt() {
 }
 
 function change(part, { keep = false } = {}) {
+  if (mode !== 'sandbox') return; // View changes nothing, whoever asks
   const next = { ...layout(), ...part };
   history = keep ? amend(history, next) : record(history, next);
   rebuild();
@@ -103,16 +120,29 @@ function change(part, { keep = false } = {}) {
 
 let saveTimer = 0;
 function remember() {
-  // Opening someone's link must not lose the build that was here before.
-  if (keepOld) { store.saveBuilds([keepOld, ...store.loadBuilds()]); keepOld = null; hud.builds(store.loadBuilds()); }
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => store.saveCurrent(packLayout(layout())), 400);
+  saveTimer = setTimeout(() => store.saveCurrent(packLayout(history.now)), 400);
 }
 
 function step(way) {
-  if (physics) return;
+  if (physics || mode !== 'sandbox') return;
   history = way(history);
   rebuild(); refresh(); remember();
+}
+
+/** Puts a build on show in View. The sandbox keeps what it has. */
+function present(next) {
+  show = next;
+  setMode('view', true);
+}
+
+function setMode(next, again = false) {
+  if (next === mode && !again) return;
+  leavePlay();
+  mode = next; drawing = false; selected = null; mood = null;
+  hud.close();
+  rebuild(); refresh(); savePrefs();
+  if (layout().pieces.length) rig.aim(fitView()); else visit('floor');
 }
 
 function load(next) {
@@ -129,7 +159,7 @@ function place(piece) {
   const spot = freeSpot(piece);
   const next = P.movePiece(piece, spot.x, spot.z);
   selected = next.id;
-  tool = 'move';
+  drawing = false;
   const before = built.skipped;
   change({ pieces: [...layout().pieces, next] });
   if (built.dominoes.length >= LIMITS.dominoes) hud.say(`That’s the limit: ${LIMITS.dominoes.toLocaleString('en')} dominoes`);
@@ -207,6 +237,7 @@ function remove() {
 
 function select(id) {
   selected = id;
+  tapped = id && built.first.has(id) ? built.first.get(id) : -1;
   const p = pieceOf(id);
   if (p?.type === 'path') style = { size: p.size, spacing: p.spacing, grow: p.grow, bridge: p.bridge, finish: p.finish ?? 'plastic', color: { ...p.color } };
   else if (p?.color) style = { ...style, color: { ...p.color } };
@@ -214,11 +245,12 @@ function select(id) {
   refresh();
 }
 
-function setTool(next) {
-  tool = next;
+function setDrawing(on) {
+  drawing = on;
   hud.close();
-  if (next === 'draw') select(null);
-  refresh();
+  if (on) selected = null;
+  select(selected);
+  if (!on) hud.say('Tap a piece to change it');
 }
 
 async function share() {
@@ -243,7 +275,7 @@ function outline(list, balls = []) {
 /** Lens and the parts of the screen that controls cover. */
 function lens() {
   const { height } = stage.size;
-  return { aspect: stage.camera.aspect, fov: stage.camera.fov, top: 64 / height, bottom: (physics && stage.camera.aspect < 0.7 ? 128 : 90) / height };
+  return { aspect: stage.camera.aspect, fov: stage.camera.fov, top: 64 / height, bottom: (stage.camera.aspect < 0.7 ? 142 : 90) / height };
 }
 const ANYWHERE = Array.from({ length: 24 }, (_, i) => (i * Math.PI) / 12 + 0.13);
 /** Prefers the angle that shows the build largest, without peeking at the hidden side of a picture. */
@@ -276,11 +308,11 @@ function pictureFrames() {
 
 // ————— Play
 
-async function topple(only) {
+async function topple() {
   if (physics || rising || loading || !built.dominoes.length) return;
   clacks.unlock();
   hud.close();
-  const first = typeof only === 'object' && only?.index >= 0 ? [only] : P.starters(layout().pieces).map((p) => ({ index: built.first.get(p.id), dir: 1 })).filter((s) => s.index !== undefined);
+  const first = pushes(layout().pieces, built).map((index) => ({ index, dir: 1 }));
   loading = true; refresh();
   let run = null;
   // Physics is the big download, so the first run may have to wait for it.
@@ -289,7 +321,7 @@ async function topple(only) {
   if (!run || physics) { refresh(); return; }
   select(null);
   physics = run;
-  finished = false; clacks.restart();
+  finished = false; broke = -1; clacks.restart();
   const d = built.dominoes[first[0]?.index ?? 0];
   director.reset({ x: d.x, y: d.y, z: d.z, yaw: d.yaw, s: d.s });
   topple.frames = pictureFrames();
@@ -354,11 +386,13 @@ function advance(dt) {
     clacks.hear(slice.knocks, built, { eye: camera, yaw: rig.view.yaw, speed });
     rolling(slice, camera);
   }
+  if (fell.length) topple.spot = fell[fell.length - 1];
   if (fell.length) topple.last = built.dominoes[fell[fell.length - 1].i].piece;
 
   const done = physics.settled && physics.count > 0;
   if (done && !finished) {
     finished = true;
+    broke = physics.count < physics.n ? stoppedAt(built.dominoes, physics.toppled, topple.spot) : -1;
     // End on the picture if that's how it ended, otherwise on the whole table.
     const frame = topple.frames.get(topple.last);
     if (view !== 'free') rig.aim(frame ?? fitView());
@@ -372,7 +406,7 @@ function advance(dt) {
     }
   }
   const n = physics.n.toLocaleString('en');
-  hud.tally(finished ? (physics.count === physics.n ? `All ${n} down in ${physics.time.toFixed(1)} s` : `${physics.count.toLocaleString('en')} of ${n} down. Tap a standing one to push it`) : `${physics.count.toLocaleString('en')} / ${n}`);
+  hud.tally(finished ? (physics.count === physics.n ? `All ${n} down in ${physics.time.toFixed(1)} s` : `${physics.count.toLocaleString('en')} of ${n} down${broke >= 0 ? '. The chain stopped at the arrow' : ''}${mode === 'sandbox' ? '. Tap any domino to push it' : ''}`) : `${physics.count.toLocaleString('en')} / ${n}`);
 }
 /** Nearby views glide into each other; distant ones cut, like in a film. */
 function far(a, b) {
@@ -385,17 +419,16 @@ function far(a, b) {
 listen(hud.surface, {
   down(x, y) {
     if (hud.opened) hud.close();
-    if (physics || rising) return false;
-    if (tool === 'draw') {
-      const g = stage.surface(x, y);
+    if (rising) return false;
+    const does = dragDoes(mode, { playing: Boolean(physics), drawing, picked: selected, under: selected && !physics ? pickAny(x, y) : null });
+    if (does === 'camera') return false;
+    const g = stage.surface(x, y);
+    if (does === 'draw') {
       if (!g) return false;
       stroke = [snapStart(g)];
       return true;
     }
-    const i = pickAny(x, y);
-    if (!i) return false;
-    const g = stage.surface(x, y) ?? { x: 0, z: 0 };
-    grab = { id: i, from: g, piece: pieceOf(i), moved: false };
+    grab = { id: selected, from: g ?? { x: 0, z: 0 }, piece: pieceOf(selected), moved: false };
     return true;
   },
   move(x, y) {
@@ -411,7 +444,7 @@ listen(hud.surface, {
       stroke.count = part.dominoes.length;
       stage.ghost(part);
     } else if (grab) {
-      if (!grab.moved) { grab.moved = true; select(grab.id); }
+      grab.moved = true;
       grab.next = P.movePiece(grab.piece, g.x - grab.from.x, g.z - grab.from.z);
       stage.ghost(addPiece(grab.rest ??= expandLayout(layout().pieces.filter((p) => p.id !== grab.id)), grab.next, { commit: false }));
     }
@@ -439,23 +472,54 @@ listen(hud.surface, {
     const now = performance.now(), again = now - lastTap.at < 330 && Math.hypot(x - lastTap.x, y - lastTap.y) < 30;
     lastTap = { at: again ? 0 : now, x, y };
     if (again) { const g = stage.surface(x, y); if (g) goNear(g); return; }
-    if (physics) {
+    const does = tapDoes(mode, { playing: Boolean(physics), drawing });
+    if (does === 'push') {
       const i = stage.pick(x, y, built.dominoes, physics.now);
-      if (i >= 0 && !physics.toppled[i]) { physics.push(i, facing(i)); finished = false; }
+      if (i >= 0 && !physics.toppled[i]) { physics.push(i, facing(i)); finished = false; broke = -1; }
       return;
     }
-    if (tool === 'move') select(pickAny(x, y));
+    if (does === 'pick') { const i = stage.pick(x, y, built.dominoes); select(pickAny(x, y)); tapped = i; refresh(); }
   },
-  orbit(yaw, pitch) { takeOver(); rig.orbit(yaw, pitch); },
-  slide(x0, y0, x1, y1) {
+  turn: turnView,
+  hold(x, y) {
+    glide = null;
+    // Whatever is under the finger, tabletop or floor, stays under it for the whole drag.
+    held = rig.under(screen(), x, y, stage.surface(x, y)?.y ?? rig.goal.y);
+  },
+  slide(x, y) { Object.assign(lastSlide, { x, y }); if (held) { takeOver(); rig.carry(held, screen(), x, y); } },
+  pinch(k, twist, x, y) {
+    if (!held) return;
     takeOver();
-    const h = rig.goal.y, a = stage.ground(x0, y0, h), b = stage.ground(x1, y1, h);
-    if (!a || !b) return;
-    const cap = rig.goal.distance * 0.25;
-    rig.pan(clamp(a.x - b.x, -cap, cap), clamp(a.z - b.z, -cap, cap));
+    const spot = rig.under(screen(), x, y);
+    rig.zoom(k, spot);
+    if (twist) rig.orbitAbout(twist, spot);
+    rig.carry(held, screen(), x, y);
+    // The hold is on a height the pinch may have changed the feel of; refresh it so errors never add up.
+    held = rig.under(screen(), x, y, held.y);
   },
-  zoom(k, x, y) { takeOver(); rig.zoom(k, stage.ground(x, y, rig.goal.y)); },
+  release(vx, vy) {
+    if (physics && view !== 'free') { held = null; return; }
+    if (!calm && held && Math.hypot(vx, vy) > 120) glide = { held, x: lastSlide.x, y: lastSlide.y, vx: clamp(vx, -2400, 2400), vy: clamp(vy, -2400, 2400) };
+    else rig.settle(landing);
+    held = null;
+  },
+  zoom(k, x, y) { takeOver(); rig.zoom(k, rig.under(screen(), x, y)); },
 });
+
+let held = null, glide = null;
+const lastSlide = { x: 0, y: 0 };
+const screen = () => ({ width: stage.size.width, height: stage.size.height, fov: stage.camera.fov });
+function turnView(dx, dy) { takeOver(); glide = null; rig.orbit(-dx * 0.0062, dy * 0.0062); }
+
+/** The room keeps sliding for a moment after a flick, as if the finger carried on and slowed down. */
+function coast(dt) {
+  if (!glide) return;
+  glide.x += glide.vx * dt; glide.y += glide.vy * dt;
+  rig.carry(glide.held, screen(), glide.x, glide.y);
+  const k = 2 ** (-dt / 0.13);
+  glide.vx *= k; glide.vy *= k;
+  if (Math.hypot(glide.vx, glide.vy) < 25) { glide = null; rig.settle(landing); }
+}
 
 let lastTap = { at: 0, x: 0, y: 0 };
 /** Double tap: closer to that spot, or back out to the whole surface when already close. */
@@ -511,32 +575,34 @@ addEventListener('keydown', (e) => {
   if (command && key === 'z') { e.preventDefault(); step(e.shiftKey ? redo : undo); return; }
   if (command && key === 'y') { e.preventDefault(); step(redo); return; }
   if (command) return;
-  if (e.key === 'Escape') { if (hud.opened) hud.close(); else if (physics) reset(); else select(null); return; }
+  if (e.key === 'Escape') { if (hud.opened) hud.close(); else if (physics) reset(); else if (drawing) setDrawing(false); else select(null); return; }
   if (e.target !== document.body && e.target !== hud.surface) return;
   const orbit = { ArrowLeft: [-0.12, 0], ArrowRight: [0.12, 0], ArrowUp: [0, 0.08], ArrowDown: [0, -0.08] }[e.key];
-  if (orbit) { e.preventDefault(); takeOver(); rig.orbit(...orbit); } else if (e.key === ' ') { e.preventDefault(); if (!e.repeat) (physics ? reset : topple)(); }
+  if (orbit) { e.preventDefault(); takeOver(); rig.orbit(...orbit); } else if (e.key === ' ') { e.preventDefault(); if (!e.repeat && (physics || mode === 'sandbox')) (physics ? reset : topple)(); }
   else if (e.key === '+' || e.key === '=') { takeOver(); rig.zoom(0.88); } else if (e.key === '-') { takeOver(); rig.zoom(1.14); }
   else if (physics) return;
-  else if (key === 'd') setTool('draw'); else if (key === 'v' || key === 'm') setTool('move'); else if (key === 'f') rig.aim(fitView());
+  else if (key === 'v') setMode(mode === 'view' ? 'sandbox' : 'view'); else if (key === 'f') rig.aim(fitView());
+  else if (mode !== 'sandbox') return;
+  else if (key === 'd') setDrawing(!drawing);
   else if (e.key === 'Delete' || e.key === 'Backspace') remove(); else if (key === 'q') edit((p) => P.turnPiece(p, -Math.PI / 12)); else if (key === 'e') edit((p) => P.turnPiece(p, Math.PI / 12));
 });
 
 // ————— Screen
 
-function savePrefs() { store.savePrefs({ view, sound, learned, quality, stats }); }
+function savePrefs() { store.savePrefs({ view, sound, learned, quality, stats, mode }); }
 
 function refresh() {
   const now = layout(), playing = Boolean(physics);
   let hint = '';
-  if (!playing) {
-    if (!now.pieces.length) hint = tool === 'draw' ? 'Drag a finger across the floor or a table' : 'Tap Draw, then drag across the floor or a table';
+  if (!playing && now.pieces.length) {
+    if (drawing) hint = 'One finger draws, two move the camera';
     else if (!learned) hint = 'Tap Topple';
-    else if (tool === 'draw') hint = 'Drag to draw. Two fingers move the camera';
-  }
+  } else if (!playing && drawing) hint = 'Drag a finger across the floor or a table';
   hud.update({
-    playing, count: built.dominoes.length, canUndo: !playing && history.past.length > 0, canRedo: !playing && history.future.length > 0,
-    tool, loading, view, speed, sound, theme: themeNow(), quality, stats, repeat, style, shots: now.shots.length, hint,
-    selected: pieceOf(selected), selectedStarts: P.starters(now.pieces).some((p) => p.id === selected),
+    playing, count: built.dominoes.length, mode, drawing, showing: Boolean(show), first: mode === 'sandbox' && !playing && !drawing && !now.pieces.length,
+    canUndo: !playing && history.past.length > 0, canRedo: !playing && history.future.length > 0,
+    loading, view, speed, sound, theme: themeNow(), quality, stats, repeat, style, shots: now.shots.length, hint,
+    selected: pieceOf(selected), selectedStarts: tapped >= 0 && pushes(now.pieces, built).includes(tapped),
   });
 }
 
@@ -581,10 +647,12 @@ function frame(t) {
     rise(u);
     if (rising.t === 1) { rising = null; showBuilt(); }
   }
-  const starts = physics || rising ? [] : P.starters(layout().pieces).map((p) => built.dominoes[built.first.get(p.id)]).filter(Boolean);
+  const starts = physics ? (broke >= 0 && !physics.toppled[broke] ? [built.dominoes[broke]] : []) : rising ? [] : pushes(layout().pieces, built).map((i) => built.dominoes[i]);
   stage.markStart(starts, calm ? 0 : t / 1000);
-  stage.showMarks(!physics);
-  rig.update(dt, physics && view !== 'free' ? CAMERA.halfLife.follow : stroke || grab ? CAMERA.halfLife.build : 0.09);
+  stage.showMarks(!physics || broke >= 0);
+  coast(dt);
+  // Under a finger the view must not lag; moves it makes by itself glide.
+  rig.update(dt, held || glide ? CAMERA.halfLife.held : physics && view !== 'free' ? CAMERA.halfLife.follow : stroke || grab ? CAMERA.halfLife.build : 0.09);
   stage.render(rig);
   pace(dt);
   if (stats) count(dt);
@@ -604,16 +672,17 @@ async function begin() {
   setLevel(quality === 'auto' ? firstLevel() : quality);
   const linked = location.hash.startsWith('#b=') ? await decodeLayout(location.hash.slice(3)) : null;
   const mine = cleanLayout(store.loadCurrent());
+  if (mine) history = startHistory(mine);
   if (linked?.pieces.length) {
-    history = startHistory(linked);
-    if (mine?.pieces.length) keepOld = { name: 'Before the shared build', count: expandLayout(mine.pieces).dominoes.length, at: Date.now(), layout: packLayout(mine) };
+    show = linked;
     window.history.replaceState(null, '', location.pathname + location.search);
-  } else history = startHistory(mine?.pieces.length ? mine : { pieces: PRESETS[0].make(), shots: [], theme: '' });
+  } else if (prefs.mode === 'sandbox') mode = 'sandbox';
+  else show = { pieces: PRESETS[0].make(), shots: [], theme: '' };
   rebuild();
   hud.builds(store.loadBuilds());
   refresh();
-  rig.cut(fitView());
-  if (location.hash.startsWith('#b=')) hud.say('That link is damaged, so here’s a build to play with');
+  if (layout().pieces.length) rig.cut(fitView()); else { visit('floor'); rig.cut(rig.goal); }
+  if (location.hash.startsWith('#b=')) hud.say('That link is damaged, so here’s a build to watch');
   else if (linked) hud.say('Someone built this for you. Tap Topple');
   requestAnimationFrame(frame);
   (window.requestIdleCallback ?? ((f) => setTimeout(f, 300)))(() => loadPhysics().catch(() => {}));
@@ -621,4 +690,4 @@ async function begin() {
 begin();
 
 // For tests and tinkering in the console.
-window.clack = { get state() { return { count: built.dominoes.length, down: physics?.count ?? 0, awake: physics?.awake ?? 0, playing: Boolean(physics), finished, time: physics?.time ?? 0, view, pieces: layout().pieces.length, selected, rig: rig.view, sharp, level, bodies: physics?.bodies ?? 0, ms: physics?.ms ?? 0 }; }, stage, look: (v) => rig.cut(v), get physics() { return physics; } };
+window.clack = { get layout() { return layout(); }, get mine() { return history.now; }, get starts() { return pushes(layout().pieces, built); }, get state() { return { count: built.dominoes.length, down: physics?.count ?? 0, awake: physics?.awake ?? 0, playing: Boolean(physics), finished, time: physics?.time ?? 0, view, pieces: layout().pieces.length, selected, mode, drawing, rig: rig.view, sharp, level, bodies: physics?.bodies ?? 0, ms: physics?.ms ?? 0 }; }, stage, look: (v) => rig.cut(v), get physics() { return physics; } };

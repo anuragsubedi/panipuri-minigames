@@ -1,7 +1,7 @@
 /** An orbit camera that glides: every move sets a goal and the view eases to it. Pure maths, no DOM. */
 import { CAMERA } from '../config.js';
 import { clamp } from '../layout/math.js';
-import { clampX, clampZ, groundAt, rayToSolid } from '../room.js';
+import { clampX, clampZ, rayToSolid } from '../room.js';
 
 /** Fraction of the remaining distance to cover in dt so that half is gone every `halfLife` seconds. */
 export const ease = (dt, halfLife) => 1 - 2 ** (-dt / halfLife);
@@ -11,6 +11,21 @@ export const turnTo = (from, to) => from + Math.atan2(Math.sin(to - from), Math.
 export function eyeOf(v) {
   const c = Math.cos(v.pitch) * v.distance;
   return [v.x + Math.sin(v.yaw) * c, v.y + Math.sin(v.pitch) * v.distance, v.z + Math.cos(v.yaw) * c];
+}
+
+/**
+ * Where the ray through a screen point meets the level plane at height y. Rays near or above the
+ * horizon are bent down a little, so there is always an answer.
+ * @param {{x, y, z, yaw, pitch, distance}} v
+ * @param {{width, height, fov}} lens  fov in degrees, up and down
+ */
+export function pointUnder(v, { width, height, fov }, px, py, y) {
+  const eye = eyeOf(v), half = Math.tan((fov * Math.PI) / 360), sy = Math.sin(v.yaw), cy = Math.cos(v.yaw), sp = Math.sin(v.pitch), cp = Math.cos(v.pitch);
+  const a = ((px / width) * 2 - 1) * half * (width / height), b = (1 - (py / height) * 2) * half;
+  // Forward + right·a + up·b
+  const dx = -sy * cp + cy * a - sy * sp * b, dz = -cy * cp - sy * a - cy * sp * b;
+  const dy = Math.min(-0.16, -sp + cp * b), t = Math.max(0, (y - eye[1]) / dy);
+  return { x: eye[0] + dx * t, y, z: eye[2] + dz * t };
 }
 
 export function limitView(v) {
@@ -43,11 +58,31 @@ export function createRig(view) {
     /** Jumps there at once: a film cut. */
     cut(next) { goal = limitView({ ...goal, ...next }); live = { ...goal }; lift = liftOver(live); },
     orbit(dYaw, dPitch) { goal = limitView({ ...goal, yaw: goal.yaw + dYaw, pitch: goal.pitch + dPitch }); },
-    /** Slides the view over the table; dx and dz are in world units. */
-    pan(dx, dz) {
-      const x = goal.x + dx, z = goal.z + dz;
-      // Close up, the view rides up onto a table as it slides over one.
-      goal = limitView({ ...goal, x, z, y: goal.distance < 60 ? groundAt(x, z) : goal.y });
+    /** Turns about a spot in the room instead of the middle of the view. */
+    orbitAbout(dYaw, { x, z }) {
+      const c = Math.cos(dYaw), s = Math.sin(dYaw), ax = goal.x - x, az = goal.z - z;
+      goal = limitView({ ...goal, yaw: goal.yaw + dYaw, x: x + ax * c + az * s, z: z - ax * s + az * c });
+    },
+    /** The spot under a finger, seen from where the camera is heading. */
+    under: (lens, px, py, y = goal.y) => pointUnder({ ...goal, pitch: Math.min(CAMERA.pitch.max, goal.pitch + lift) }, lens, px, py, y),
+    /** Slides the view until `held` is under the finger again. */
+    carry(held, lens, px, py) {
+      const p = this.under(lens, px, py, held.y), cap = goal.distance * 0.6;
+      goal = limitView({ ...goal, x: goal.x + clamp(held.x - p.x, -cap, cap), z: goal.z + clamp(held.z - p.z, -cap, cap) });
+    },
+    /**
+     * After a slide the view may be centred on a different surface, such as a tabletop. Makes that
+     * surface the thing looked at without moving the picture. `find(eye, direction)` gives the spot.
+     */
+    settle(find) {
+      const v = { ...goal, pitch: Math.min(CAMERA.pitch.max, goal.pitch + lift) }, eye = eyeOf(v);
+      const d = [v.x - eye[0], v.y - eye[1], v.z - eye[2]], hit = find(eye, d);
+      if (!hit || Math.abs(hit.y - goal.y) < 0.1) return;
+      const distance = Math.hypot(hit.x - eye[0], hit.y - eye[1], hit.z - eye[2]);
+      if (distance < CAMERA.distance.min || distance > CAMERA.distance.max) return;
+      goal = limitView({ ...hit, yaw: v.yaw, pitch: v.pitch, distance });
+      live = { ...goal };
+      lift = 0;
     },
     zoom(factor, about) {
       const distance = clamp(goal.distance * factor, CAMERA.distance.min, CAMERA.distance.max);

@@ -315,3 +315,20 @@ Keep branch Pages and .nojekyll (D-025). Static responses have no reliable Git r
 - **Date** 2026-12-28
 - One shadow map. The shader works out window patches and lamp pools by looking back along the key light. Reflections come from a small model of the same room.
 - Knocks are sudden speed changes in the physics. Each becomes a modal sound for its finish and surface. Loudest first within a budget; the rest feed a crowd layer, then a limiter. No recordings and no image files.
+
+## D-044 · Clack never lets the page zoom
+
+- **Date** 2026-12-28
+- The user's rule for this game: no user action may change the page view, and browser zoom is always blocked. On a phone the page had zoomed when a text box got focus, survived a reload, and could not be pinched back because the game takes every pinch for its camera (D-040).
+- The viewport is limited to normal size, and pinch, double-tap, trackpad and keyboard zoom are cancelled. `?zoom=browser` (D-040) does not apply to Clack. Ctrl or Cmd+0 stays free as the way back.
+- Some zooms cannot be blocked, such as a phone's accessibility zoom. If the page is zoomed anyway, `ui/fit-page.js` scales the whole game the other way inside what can be seen, so every button stays in reach.
+- Bigger buttons and text would be a setting inside the game. Not built yet.
+
+## D-045 · View and Sandbox
+
+- **Date** 2026-12-28
+- The user asked for two top-level modes. **View** opens first with a ready-made build. It is read-only: `change()` refuses in View, taps and drags only move the camera, and only the Topple button starts a fall. **Sandbox** is the player's own room. It starts empty and is the only thing autosaved. Ready-made builds and shared links open in View, and Edit a copy takes one across.
+- In Sandbox there is no separate move tool. A piece has to be picked with a tap before a drag can carry it, so sliding the view never moves a build.
+- One finger slides the room under the fingertip, as on a map. Pinch zooms, a twist turns about the fingers, and a Turn button does it with one thumb.
+- **Topple is one push** (user's decision: it must work like a real domino set). It lands on the domino the builder flagged, or the first one placed, and only physics carries it on. Pieces that don't touch are never started. After a stop, an arrow shows where the chain broke, and in Sandbox a tap pushes any domino. Ready-made builds may show several arrows, one for each push a person would give.
+- **Clear room** empties the sandbox in one tap. It is one undo step and never touches saved builds. Reset only stands dominoes back up.

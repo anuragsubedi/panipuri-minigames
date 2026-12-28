@@ -98,7 +98,7 @@ export const CAMERA = {
   /** Pitch above the table, radians. */
   pitch: { min: 0.09, max: 1.5 },
   distance: { min: 2.5, max: 170 },
-  halfLife: { build: 0.05, follow: 0.28, blend: 0.4 },
+  halfLife: { held: 0.018, build: 0.05, follow: 0.28, blend: 0.4 },
   /** Shots placed by the player take over when the falling front is this close to what they look at. */
   shotRange: 9,
   /** Shortest time a shot stays up, so the view doesn't flicker between cameras. */
