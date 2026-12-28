@@ -1,6 +1,7 @@
 /** All buttons and sheets around the 3D view. Shows what it is told and reports taps through `on`. */
 import { el } from '../../../../shared/js/dom.js';
-import { CAMERA, LIMITS, PALETTE, PATH, SPEEDS } from '../config.js';
+import { CAMERA, FINISHES, LIMITS, PALETTE, PATH, SPEEDS } from '../config.js';
+import { PLACES } from '../room.js';
 import { SCHEMES } from '../layout/color.js';
 import { PICTURES } from '../layout/pictures.js';
 import { PRESETS } from '../layout/presets.js';
@@ -39,11 +40,11 @@ function toggle(title, note, change) {
 }
 
 export function createHud(root, on) {
-  const surface = el('canvas', { class: 'view', attrs: { tabindex: '0', role: 'application', 'aria-label': 'Domino table. Arrow keys turn the view, plus and minus zoom, Space topples.' } });
+  const surface = el('canvas', { class: 'view', attrs: { tabindex: '0', role: 'application', 'aria-label': 'Room full of dominoes. Arrow keys turn the view, plus and minus zoom, Space topples.' } });
   const toast = el('p', { class: 'toast', attrs: { role: 'status', 'aria-live': 'polite' } });
   const count = el('span', { class: 'count' });
   const undo = button('Undo', 'undo', on.undo), redo = button('Redo', 'redo', on.redo);
-  const top = el('div', { class: 'corner' }, [count, undo, redo, button('Show everything', 'fit', on.fit), button('Menu', 'menu', () => open('menu'))]);
+  const top = el('div', { class: 'corner' }, [count, undo, redo, button('Go to', 'fit', () => open('places')), button('Menu', 'menu', () => open('menu'))]);
 
   // Build dock
   const tools = { move: labelled('Move', 'move', () => on.tool('move')), draw: labelled('Draw', 'draw', () => on.tool('draw')) };
@@ -90,9 +91,10 @@ export function createHud(root, on) {
   const size = slider('Size', { min: PATH.size.min, max: PATH.size.max, step: 0.1 }, (v) => `${v.toFixed(1)}×`, (v, done) => on.style({ size: v }, done));
   const spacing = slider('Gap', { min: PATH.spacing.min, max: PATH.spacing.max, step: 0.05 }, (v) => (v < 0.45 ? 'Tight' : v > 0.6 ? 'Wide' : 'Normal'), (v, done) => on.style({ spacing: v }, done));
   const grow = toggle('Growing', 'Each domino is bigger than the last', (v) => on.style({ grow: v }, true));
-  const bridge = toggle('Bridges', 'Climb over lines already on the table', (v) => on.style({ bridge: v }, true));
+  const bridge = toggle('Bridges', 'Climb over lines already there', (v) => on.style({ bridge: v }, true));
+  const finishes = choice('Finish', FINISHES.map((f) => [f.id, f.name]), (finish) => on.style({ finish }, true));
   const styleNote = el('p', { class: 'hint' });
-  const styleSheet = sheet('Style', [styleNote, schemes.node, first.node, second.node, size.node, spacing.node, grow.node, bridge.node]);
+  const styleSheet = sheet('Style', [styleNote, finishes.node, schemes.node, first.node, second.node, size.node, spacing.node, grow.node, bridge.node]);
 
   const shotList = el('div', { class: 'list' });
   const addShot = el('button', { class: 'mini mini--main', text: 'Add a camera here', attrs: { type: 'button' }, on: { click: on.addShot } });
@@ -102,17 +104,23 @@ export function createHud(root, on) {
   const saveForm = el('form', { class: 'inline' }, [buildName, el('button', { class: 'mini mini--main', text: 'Save', attrs: { type: 'submit' } })]);
   saveForm.addEventListener('submit', (e) => { e.preventDefault(); if (on.save(buildName.value.trim())) { buildName.value = ''; buildName.blur(); } });
   const saved = el('div', { class: 'list' });
-  const themes = choice('Table', Object.entries(THEMES).map(([id, t]) => [id, t.name]), on.theme);
+  const themes = choice('Light', Object.entries(THEMES).map(([id, t]) => [id, t.name]), on.theme);
   const sounds = choice('Sound', SOUNDS.map((s) => [s, SOUND_NAMES[s]]), on.sound);
   const menuSheet = sheet('Menu', [
     el('div', { class: 'group' }, [el('h3', { text: 'Ready-made builds' }), el('div', { class: 'ideas' }, PRESETS.map((p) => el('button', { class: 'idea', attrs: { type: 'button' }, on: { click: () => { on.preset(p.id); close(); } } }, [el('b', { text: p.name }), el('small', { text: p.note })])))]),
     el('div', { class: 'group' }, [el('h3', { text: 'My builds' }), saveForm, saved]),
-    el('div', { class: 'group' }, [el('h3', { text: 'Table' }), themes.node]),
+    el('div', { class: 'group' }, [el('h3', { text: 'Light' }), themes.node]),
     el('div', { class: 'group' }, [el('h3', { text: 'Sound' }), sounds.node]),
-    el('div', { class: 'group group--end' }, [el('button', { class: 'mini mini--main', text: 'Share a link', attrs: { type: 'button' }, on: { click: on.share } }), el('button', { class: 'mini', text: 'Clear the table', attrs: { type: 'button' }, on: { click: () => { on.clear(); close(); } } })]),
+    el('div', { class: 'group group--end' }, [el('button', { class: 'mini mini--main', text: 'Share a link', attrs: { type: 'button' }, on: { click: on.share } }), el('button', { class: 'mini', text: 'Clear the room', attrs: { type: 'button' }, on: { click: () => { on.clear(); close(); } } })]),
   ]);
 
-  const sheets = { add: addSheet, style: styleSheet, shots: shotSheet, menu: menuSheet };
+  const placesSheet = sheet('Go to', [
+    el('div', { class: 'chips' }, [chip('My whole build', () => { on.fit(); close(); }, 'chip--main'), ...PLACES.map((p) => chip(p.name, () => { on.visit(p.id); close(); }))]),
+    el('p', { class: 'hint', text: 'Double-tap any table or the floor to go there.' }),
+  ]);
+  const qualities = choice('Graphics', [['auto', 'Auto'], ['low', 'Light'], ['medium', 'Medium'], ['high', 'Full']], on.quality);
+  menuSheet.lastChild.insertBefore(el('div', { class: 'group' }, [el('h3', { text: 'Graphics' }), qualities.node]), menuSheet.lastChild.lastChild);
+  const sheets = { places: placesSheet, add: addSheet, style: styleSheet, shots: shotSheet, menu: menuSheet };
   const hint = el('p', { class: 'coach' });
   root.append(surface, top, tally, picked, hint, toast, el('div', { class: 'docks' }, [buildDock, playDock]), ...Object.values(sheets));
 
@@ -173,11 +181,11 @@ export function createHud(root, on) {
         press(starts, s.selectedStarts);
       }
       styleNote.textContent = s.selected && s.selected.type !== 'field' ? 'Changing the piece you picked, and new ones.' : 'For the next things you add.';
-      schemes.set(s.style.color.scheme); first.set(s.style.color.a); second.set(s.style.color.b);
+      finishes.set(s.style.finish); schemes.set(s.style.color.scheme); first.set(s.style.color.a); second.set(s.style.color.b);
       first.node.hidden = s.style.color.scheme === 'rainbow';
       second.node.hidden = !['stripe', 'fade'].includes(s.style.color.scheme);
       size.set(s.style.size); spacing.set(s.style.spacing); grow.set(s.style.grow); bridge.set(s.style.bridge);
-      themes.set(s.theme); sounds.set(s.sound);
+      themes.set(s.theme); qualities.set(s.quality); sounds.set(s.sound);
       hint.textContent = s.hint; hint.hidden = !s.hint;
       addShot.disabled = s.shots >= CAMERA.maxShots;
       shotList.replaceChildren(...Array.from({ length: s.shots }, (_, i) => el('div', { class: 'item' }, [

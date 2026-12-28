@@ -43,6 +43,7 @@ export function createClacks() {
     unlock: start,
     set mode(m) { mode = m; },
     restart() { note = 0; },
+    hear() {},
     /**
      * @param {number} size   domino scale; bigger is lower and louder
      * @param {number} loud   0–1, from distance to the camera

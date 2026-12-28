@@ -4,9 +4,7 @@
 export const DOMINO = { h: 1, w: 0.5, t: 0.16 };
 
 export const LIMITS = {
-  dominoes: 10000,
-  /** Half-size of the table, in units. */
-  table: 80,
+  dominoes: 40000,
   undo: 60,
   textLength: 24,
   photoCols: 48,
@@ -14,7 +12,7 @@ export const LIMITS = {
 
 /** How a path is laid out. `spacing` is in domino heights, so it scales with size. */
 export const PATH = {
-  spacing: { min: 0.35, max: 0.75, default: 0.5 },
+  spacing: { min: 0.4, max: 0.75, default: 0.5 },
   size: { min: 0.6, max: 3, default: 1 },
   /** Each domino in a growing line is this much bigger than the last, up to maxScale. */
   growRate: 1.045,
@@ -24,12 +22,13 @@ export const PATH = {
   corner: 0.8,
 };
 
-/** Automatic bridges where one line crosses another. */
+/** Stairs onto furniture, and bridges where one line crosses another. */
 export const BRIDGE = {
   /** Deck height above whatever it crosses. */
   clearance: 1.42,
-  /** Height gained per domino on the way up and lost on the way down. */
-  rise: 0.13,
+  /** Height gained per domino on the way up, and lost on the way down. Steeper stairs break the chain. */
+  up: 0.17,
+  down: 0.3,
   /** Flat dominoes on each side of the crossing. */
   flat: 1,
   deck: 0.16,
@@ -56,8 +55,20 @@ export const PHYSICS = {
   /** A domino counts as toppled past this tilt (cosine of 25°). */
   toppledCos: 0.906,
   /** Fallen dominoes that stay this slow for this long are frozen in place. */
+  /** Fallen bodies kept in the simulation; older ones only come back if something returns to them. */
+  keepResting: 700,
+  /** Smallest jolt that makes a sound, and the pause before the same domino can sound again. */
+  knock: { least: 1.1, gap: 0.05 },
   freeze: { speed: 0.22, spin: 0.35, seconds: 0.45 },
 };
+
+/** Surface of the dominoes: how they shine and how they sound. Order is the number stored per domino. */
+export const FINISHES = [
+  { id: 'plastic', name: 'Glossy' },
+  { id: 'wood', name: 'Wood' },
+  { id: 'metal', name: 'Metal' },
+  { id: 'glass', name: 'Glass' },
+];
 
 export const SPEEDS = [0.25, 0.5, 1, 2];
 
@@ -78,7 +89,7 @@ export const CAMERA = {
   fov: 42,
   /** Pitch above the table, radians. */
   pitch: { min: 0.09, max: 1.5 },
-  distance: { min: 2.5, max: 130 },
+  distance: { min: 2.5, max: 170 },
   halfLife: { build: 0.05, follow: 0.28, blend: 0.4 },
   /** Shots placed by the player take over when the falling front is this close to what they look at. */
   shotRange: 9,

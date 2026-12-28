@@ -1,5 +1,6 @@
 /** Making, moving and checking pieces. Every function returns new objects. Pure. */
-import { BALL, LIMITS, PALETTE, PATH, TOWER } from '../config.js';
+import { BALL, FINISHES, LIMITS, PALETTE, PATH, TOWER } from '../config.js';
+import { clampX, clampZ } from '../room.js';
 import { SCHEMES } from './color.js';
 import { cleanText, textCells } from './font.js';
 import { pieceCentre } from './expand.js';
@@ -8,7 +9,7 @@ import { PICTURES } from './pictures.js';
 import { SHAPES } from './shapes.js';
 import { simplify } from './path.js';
 
-export const DEFAULT_STYLE = { size: PATH.size.default, spacing: PATH.spacing.default, grow: false, bridge: true, color: { scheme: 'rainbow', a: 0, b: 1 } };
+export const DEFAULT_STYLE = { size: PATH.size.default, spacing: PATH.spacing.default, grow: false, bridge: true, finish: 'plastic', color: { scheme: 'rainbow', a: 0, b: 1 } };
 
 let counter = 0;
 const newId = () => `p${++counter}`;
@@ -35,11 +36,11 @@ export const makePhoto = (photo, x, z) => ({ id: newId(), type: 'field', x, z, r
 export const makeTower = (x, z, color) => ({ id: newId(), type: 'tower', x, z, rot: 0, levels: TOWER.default, color: { ...color } });
 export const makeBall = (x, z, color) => ({ id: newId(), type: 'ball', x, z, r: BALL.default, color: { ...color } });
 
-const onTable = (v) => clamp(round2(v), -LIMITS.table, LIMITS.table);
+const inX = (v) => round2(clampX(v)), inZ = (v) => round2(clampZ(v));
 
 export function movePiece(p, dx, dz) {
-  if (p.type === 'path') return { ...p, pts: p.pts.map(([x, z]) => [onTable(x + dx), onTable(z + dz)]) };
-  return { ...p, x: onTable(p.x + dx), z: onTable(p.z + dz) };
+  if (p.type === 'path') return { ...p, pts: p.pts.map(([x, z]) => [inX(x + dx), inZ(z + dz)]) };
+  return { ...p, x: inX(p.x + dx), z: inZ(p.z + dz) };
 }
 
 /** Turns a piece about its own middle. */
@@ -47,7 +48,7 @@ export function turnPiece(p, angle) {
   if (p.type === 'ball') return p;
   if (p.type !== 'path') return { ...p, rot: round4(wrap(p.rot + angle)) };
   const [cx, cz] = pieceCentre(p);
-  return { ...p, pts: p.pts.map(([x, z]) => { const [a, b] = rotate(x - cx, z - cz, angle); return [onTable(cx + a), onTable(cz + b)]; }) };
+  return { ...p, pts: p.pts.map(([x, z]) => { const [a, b] = rotate(x - cx, z - cz, angle); return [inX(cx + a), inZ(cz + b)]; }) };
 }
 const round4 = (v) => Math.round(v * 1e4) / 1e4;
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -56,7 +57,7 @@ const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 export function stretchPiece(p, factor) {
   if (p.type !== 'path') return p;
   const [cx, cz] = pieceCentre(p);
-  return { ...p, pts: p.pts.map(([x, z]) => [onTable(cx + (x - cx) * factor), onTable(cz + (z - cz) * factor)]) };
+  return { ...p, pts: p.pts.map(([x, z]) => [inX(cx + (x - cx) * factor), inZ(cz + (z - cz) * factor)]) };
 }
 
 export const copyPiece = ({ starts, ...p }) => movePiece({ ...structuredClone(p), id: newId() }, 1.6, 1.6);
@@ -78,17 +79,17 @@ function cleanColor(c) {
 /** Rebuilds a piece from untrusted data (a link or storage). @returns {object | null} */
 export function cleanPiece(p) {
   const piece = rebuild(p);
+  if (piece && FINISHES.some((f) => f.id === p.finish)) piece.finish = p.finish;
   return piece && p.starts === true ? { ...piece, starts: true } : piece;
 }
 
 function rebuild(p) {
   if (!p || typeof p !== 'object') return null;
-  const T = LIMITS.table;
-  const at = { x: num(p.x, -T, T, 0), z: num(p.z, -T, T, 0), rot: num(p.rot, -7, 7, 0) };
+  const at = { x: inX(num(p.x, -99, 99, 0)), z: inZ(num(p.z, -99, 99, 0)), rot: num(p.rot, -7, 7, 0) };
   switch (p.type) {
     case 'path': {
       if (!Array.isArray(p.pts)) return null;
-      const pts = p.pts.slice(0, 2000).filter((q) => Array.isArray(q) && q.length === 2 && q.every(Number.isFinite)).map(([x, z]) => [onTable(x), onTable(z)]);
+      const pts = p.pts.slice(0, 2000).filter((q) => Array.isArray(q) && q.length === 2 && q.every(Number.isFinite)).map(([x, z]) => [inX(x), inZ(z)]);
       if (pts.length < PATH.minPoints) return null;
       return {
         id: newId(), type: 'path', pts, climb: num(p.climb, 0, 12, 0),

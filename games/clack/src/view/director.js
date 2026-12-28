@@ -36,7 +36,7 @@ export function createDirector() {
     update(dt, fell, { shots = [], mode = 'auto', frames, narrow = 1 }) {
       if (!focus && !fell.length) return null;
       let jumped = false;
-      const close = focus ? fell.filter((f) => Math.hypot(f.x - focus.x, f.z - focus.z) < 5 + f.s * 2) : fell;
+      const close = focus ? fell.filter((f) => Math.hypot(f.x - focus.x, f.y - focus.y, f.z - focus.z) < 5 + f.s * 2) : fell;
       if (close.length) {
         const mean = { x: 0, y: 0, z: 0, s: 0 };
         for (const f of close) for (const k of ['x', 'y', 'z', 's']) mean[k] += f[k] / close.length;
@@ -59,7 +59,7 @@ export function createDirector() {
       onAir += dt;
       drift += dt;
 
-      if (mode === 'top') return { cut: jumped, view: { x: focus.x, y: 0, z: focus.z, yaw: 0, pitch: 1.42, distance: 20 * narrow * Math.max(1, size * 0.6) } };
+      if (mode === 'top') return { cut: jumped, view: { x: focus.x, y: focus.y, z: focus.z, yaw: 0, pitch: 1.42, distance: 20 * narrow * Math.max(1, size * 0.6) } };
       if (mode === 'chase') {
         return { cut: jumped, view: { x: focus.x + Math.sin(heading) * 2 * size, y: focus.y + 0.35 * size, z: focus.z + Math.cos(heading) * 2 * size, yaw: heading + Math.PI, pitch: 0.3, distance: 6.2 * size * narrow } };
       }

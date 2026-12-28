@@ -1,5 +1,6 @@
 /** Layout ↔ short text for links and storage. Works in browsers and Node. */
-import { CAMERA, LIMITS } from '../config.js';
+import { CAMERA } from '../config.js';
+import { clampX, clampZ } from '../room.js';
 import { clamp, round2 } from './math.js';
 import { cleanPiece } from './pieces.js';
 
@@ -16,9 +17,8 @@ export function cleanLayout(raw) {
 export function cleanShot(s) {
   const keys = ['x', 'y', 'z', 'yaw', 'pitch', 'distance'];
   if (!s || !keys.every((k) => Number.isFinite(s[k]))) return null;
-  const t = LIMITS.table;
   return {
-    x: round2(clamp(s.x, -t, t)), y: round2(clamp(s.y, 0, 30)), z: round2(clamp(s.z, -t, t)), yaw: round2(s.yaw % (Math.PI * 2)),
+    x: round2(clampX(s.x)), y: round2(clamp(s.y, 0, 30)), z: round2(clampZ(s.z)), yaw: round2(s.yaw % (Math.PI * 2)),
     pitch: round2(clamp(s.pitch, CAMERA.pitch.min, CAMERA.pitch.max)), distance: round2(clamp(s.distance, CAMERA.distance.min, CAMERA.distance.max)),
   };
 }
