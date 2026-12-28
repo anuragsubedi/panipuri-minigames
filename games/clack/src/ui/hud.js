@@ -114,7 +114,7 @@ export function createHud(root, on) {
 
   const sheets = { add: addSheet, style: styleSheet, shots: shotSheet, menu: menuSheet };
   const hint = el('p', { class: 'coach' });
-  root.append(surface, top, hint, tally, picked, toast, el('div', { class: 'docks' }, [buildDock, playDock]), ...Object.values(sheets));
+  root.append(surface, top, tally, picked, hint, toast, el('div', { class: 'docks' }, [buildDock, playDock]), ...Object.values(sheets));
 
   function group(title, items, note) {
     return el('div', { class: 'group' }, [el('h3', { text: title }), note && el('p', { class: 'hint', text: note }), el('div', { class: 'chips' }, items)]);

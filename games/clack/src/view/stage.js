@@ -3,7 +3,7 @@
  * Knows nothing about tools or physics; it is told where things are.
  */
 import {
-  Color, ConeGeometry, DirectionalLight, DynamicDrawUsage, Fog, Group, HemisphereLight, InstancedBufferAttribute, InstancedMesh,
+  BackSide, Color, ConeGeometry, DirectionalLight, DynamicDrawUsage, Fog, Group, HemisphereLight, InstancedBufferAttribute, InstancedMesh,
   Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, NeutralToneMapping, PCFShadowMap, PerspectiveCamera, CircleGeometry,
   Quaternion, Raycaster, RingGeometry, SRGBColorSpace, Scene, SphereGeometry, BoxGeometry, Vector2, Vector3, WebGLRenderer,
 } from '../../vendor/three.js';
@@ -41,6 +41,9 @@ export function createStage(canvas) {
   sun.shadow.normalBias = 0.03;
   scene.add(hemi, sun, sun.target);
 
+  // Fully fogged, so the backdrop always matches the far edge of the table.
+  const sky = new Mesh(new SphereGeometry(410, 24, 12), new MeshBasicMaterial({ side: BackSide }));
+  scene.add(sky);
   const table = makeTable();
   scene.add(table.mesh);
 
@@ -92,7 +95,7 @@ export function createStage(canvas) {
         .replace('#include <common>', '#include <common>\nvarying vec3 vTint; varying float vGlow; varying float vUp;')
         // The darker foot stands in for ambient occlusion: it plants thousands of pieces on the table for free.
         .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb = vTint * mix(0.6, 1.0, smoothstep(-0.02, 0.42, vUp));')
-        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vGlow * (vec3(0.10) + vTint * 0.45);');
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vGlow * (vec3(0.05) + vTint * 0.4);');
     };
     const mesh = instanced(geometry, material, max);
     mesh.instanceMatrix.setUsage(DynamicDrawUsage);
@@ -151,12 +154,14 @@ export function createStage(canvas) {
 
     setTheme(id) {
       theme = THEMES[id];
-      scene.background.set(theme.table);
-      scene.fog.color.set(theme.table);
       table.material.color.set(theme.table);
       table.uniforms.uDotColor.value.set(theme.dots);
       hemi.color.set(theme.sky); hemi.groundColor.set(theme.ground); hemi.intensity = theme.fill;
       sun.color.set(theme.sun); sun.intensity = theme.sunPower;
+      // Fog takes the colour the lit table has, worked out from the lights, so there's no line at the horizon.
+      const lit = scene.fog.color.set(theme.table), a = hemi.color, b = sun.color, k = theme.fill / Math.PI, j = (theme.sunPower * 0.896) / Math.PI;
+      lit.setRGB(lit.r * (a.r * k + b.r * j), lit.g * (a.g * k + b.g * j), lit.b * (a.b * k + b.b * j));
+      scene.background.copy(lit);
       blockMat.color.set(theme.block); ghostBlocks.material.color.set(theme.block);
     },
 
@@ -306,7 +311,7 @@ export function createStage(canvas) {
         c.updateProjectionMatrix();
       }
       scene.fog.near = Math.max(32, rig.distance * 1.5);
-      scene.fog.far = Math.max(120, rig.distance * 4.5);
+      scene.fog.far = Math.min(400, Math.max(130, rig.distance * 4.5));
       renderer.render(scene, camera);
     },
   };

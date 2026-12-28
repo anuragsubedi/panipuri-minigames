@@ -48,12 +48,37 @@ export function createRig(view) {
   };
 }
 
-/** A view that fits everything in a box, for any screen shape. */
-export function frameBox({ x0, x1, z0, z1, top = 1 }, aspect, { yaw = 0.6, pitch = 0.72, fov = CAMERA.fov, margin = 1.12 } = {}) {
-  const c = Math.cos(yaw), s = Math.sin(yaw);
-  const w = Math.abs((x1 - x0) * c) + Math.abs((z1 - z0) * s), d = Math.abs((x1 - x0) * s) + Math.abs((z1 - z0) * c);
-  const half = Math.tan((fov * Math.PI) / 360);
-  const tall = d * Math.sin(pitch) + top * Math.cos(pitch);
-  const distance = Math.max(w / (2 * half * aspect), tall / (2 * half)) * margin + d * Math.cos(pitch) * 0.5 + 1.5;
-  return limitView({ x: (x0 + x1) / 2, y: Math.min(top * 0.35, 4), z: (z0 + z1) / 2, yaw, pitch, distance });
+/**
+ * A view that fits a set of points on any screen shape, clear of the controls.
+ * @param {[number, number, number][]} points
+ * @param {{aspect: number, fov: number, pitch: number, yaws: number[], top: number, bottom: number}} o
+ *   yaws are candidates and the closest fit wins; top and bottom are the shares of the screen under controls
+ */
+export function framePoints(points, { aspect, fov, pitch = 0.72, yaws = [0], top = 0.1, bottom = 0.14, margin = 1.06 }) {
+  const half = Math.tan((fov * Math.PI) / 360), tx = (half * aspect) / margin, ty = (half * (1 - top - bottom)) / margin;
+  let best = null;
+  for (const yaw of yaws) {
+    const c = Math.cos(yaw), s = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+    // Screen axes for this angle: right, up, and towards the camera.
+    const on = points.map(([x, y, z]) => [x * c - z * s, y * cp - (x * s + z * c) * sp, y * sp + (x * s + z * c) * cp]);
+    let mx = 0, my = 0, distance = 0;
+    for (let pass = 0; pass < 6; pass++) {
+      const d = distance || 1e6;
+      let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+      for (const [x, y, w] of on) {
+        const k = d / Math.max(0.2, d - w); // nearer points spread further from the middle
+        const px = mx + (x - mx) * k, py = my + (y - my) * k;
+        x0 = Math.min(x0, px); x1 = Math.max(x1, px); y0 = Math.min(y0, py); y1 = Math.max(y1, py);
+      }
+      mx = (x0 + x1) / 2; my = (y0 + y1) / 2;
+      distance = 0;
+      for (const [x, y, w] of on) distance = Math.max(distance, w + Math.abs(x - mx) / tx, w + Math.abs(y - my) / ty);
+    }
+    if (best && best.distance <= distance) continue;
+    // Slide the middle up the screen to clear the bottom controls, then find that spot on the table.
+    const up = my - ((bottom - top) * half * distance);
+    const f = -up / sp;
+    best = { x: mx * c + f * s, y: 0, z: -mx * s + f * c, yaw, pitch, distance: distance + (up * cp) / sp };
+  }
+  return limitView(best);
 }

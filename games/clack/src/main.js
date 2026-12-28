@@ -6,14 +6,14 @@ import { listen } from './input/pointer.js';
 import { cleanLayout, cleanShot, decodeLayout, encodeLayout, packLayout } from './layout/codec.js';
 import { addPiece, expandLayout } from './layout/expand.js';
 import { amend, record, redo, startHistory, undo } from './layout/history.js';
-import { clamp } from './layout/math.js';
+import { clamp, rotate } from './layout/math.js';
 import * as P from './layout/pieces.js';
 import { PRESETS } from './layout/presets.js';
 import { createPhysics } from './physics/world.js';
 import * as store from './storage.js';
 import { createHud } from './ui/hud.js';
 import { createDirector, VIEWS } from './view/director.js';
-import { createRig, eyeOf, frameBox } from './view/camera-rig.js';
+import { createRig, eyeOf, framePoints } from './view/camera-rig.js';
 import { createStage } from './view/stage.js';
 import { themeOr } from './view/themes.js';
 
@@ -208,36 +208,36 @@ async function share() {
 
 // ————— Framing
 
-function boundsOf(list, balls = []) {
-  const b = { x0: Infinity, x1: -Infinity, z0: Infinity, z1: -Infinity, top: 1 };
-  for (const d of [...list, ...balls]) {
-    b.x0 = Math.min(b.x0, d.x - 0.6); b.x1 = Math.max(b.x1, d.x + 0.6); b.z0 = Math.min(b.z0, d.z - 0.6); b.z1 = Math.max(b.z1, d.z + 0.6);
-    b.top = Math.max(b.top, d.y + (d.s ?? 1));
-  }
-  return Number.isFinite(b.x0) ? b : { x0: -7, x1: 7, z0: -7, z1: 7, top: 1 };
+/** Corners of up to 400 dominoes plus the balls: enough to frame any build. */
+function outline(list, balls = []) {
+  const pts = [], every = Math.ceil(list.length / 400);
+  list.forEach((d, i) => { if (i % every === 0 || i === list.length - 1 || d.y > 2) pts.push([d.x, d.y, d.z], [d.x, d.y + d.s, d.z]); });
+  for (const b of balls) pts.push([b.x, 0, b.z], [b.x, b.r * 2, b.z]);
+  return pts.length ? pts : [[-6, 0, -6], [6, 0, -6], [6, 0, 6], [-6, 0, 6]];
 }
-const lens = () => ({ aspect: stage.camera.aspect, fov: stage.camera.fov });
+/** Lens and the parts of the screen that controls cover. */
+function lens() {
+  const { height } = stage.size;
+  return { aspect: stage.camera.aspect, fov: stage.camera.fov, top: 64 / height, bottom: (physics && stage.camera.aspect < 0.7 ? 128 : 90) / height };
+}
+const ANYWHERE = Array.from({ length: 24 }, (_, i) => (i * Math.PI) / 12 + 0.13);
+/** Prefers the angle that shows the build largest, without peeking at the hidden side of a picture. */
 function fitView(options = {}) {
-  const { aspect, fov } = lens();
-  const b = boundsOf(built.dominoes, built.balls);
-  const wide = b.x1 - b.x0 >= b.z1 - b.z0;
-  // On an upright screen, turn long builds so they run away from the viewer.
-  const yaw = options.yaw ?? (aspect < 1 === wide ? Math.PI / 2 - 0.32 : -0.42);
-  return frameBox(b, aspect, { fov, pitch: 0.74, ...options, yaw });
+  const pictures = physics ? [] : layout().pieces.filter((p) => p.type === 'field');
+  const fair = ANYWHERE.filter((yaw) => pictures.every((p) => Math.cos(yaw - p.rot) > -0.05));
+  return framePoints(outline(built.dominoes, built.balls), { ...lens(), pitch: 0.78, yaws: fair.length ? fair : ANYWHERE, ...options });
 }
 function showPiece(p) {
-  const { aspect, fov } = lens();
   const mine = built.dominoes.filter((d) => d.piece === p.id);
-  const b = boundsOf(mine.length ? mine : built.balls.filter((q) => q.piece === p.id));
-  const v = frameBox(b, aspect, { fov, yaw: rig.goal.yaw, pitch: rig.goal.pitch, margin: 1.35 });
-  rig.aim({ x: v.x, z: v.z, distance: Math.max(rig.goal.distance, v.distance) });
+  const v = framePoints(outline(mine, built.balls.filter((q) => q.piece === p.id)), { ...lens(), yaws: [rig.goal.yaw], pitch: rig.goal.pitch, margin: 1.3 });
+  rig.aim(rig.goal.distance > v.distance ? { x: v.x, z: v.z } : v);
 }
 /** Views that show each picture whole and the right way up. */
 function pictureFrames() {
-  const { aspect, fov } = lens(), half = Math.tan((fov * Math.PI) / 360), pitch = 1.02;
   return new Map(layout().pieces.filter((p) => p.type === 'field').map((p) => {
-    const w = p.cols * FIELD.step, d = p.rows * FIELD.lane;
-    return [p.id, { x: p.x, y: 0, z: p.z, yaw: p.rot - Math.PI / 2, pitch, distance: Math.max(w / (2 * half * aspect), (d * Math.sin(pitch)) / (2 * half)) * 1.18 + d * 0.3 }];
+    const w = (p.cols * FIELD.step) / 2, d = (p.rows * FIELD.lane) / 2;
+    const pts = [[-d, -w], [d, -w], [d, w + 1], [-d, w + 1]].map(([a, b]) => { const [x, z] = rotate(a, b, p.rot); return [p.x + x, 0, p.z + z]; });
+    return [p.id, framePoints(pts, { ...lens(), yaws: [p.rot - Math.PI / 2], pitch: 1.05 })];
   }));
 }
 
@@ -283,7 +283,7 @@ function reset() {
 function leavePlay() { physics?.dispose(); physics = null; rising = null; }
 
 function advance(dt) {
-  acc += Math.min(dt, PHYSICS.maxFrame) * speed;
+  if (!finished) acc += Math.min(dt, PHYSICS.maxFrame) * speed;
   const begin = performance.now();
   while (acc >= PHYSICS.step) {
     physics.step();
@@ -292,6 +292,7 @@ function advance(dt) {
     if (performance.now() - begin > 13) { acc = Math.min(acc, PHYSICS.step); break; }
   }
   const fell = physics.events.splice(0);
+  if (fell.length) topple.last = built.dominoes[fell[fell.length - 1].i].piece;
   const camera = rig.eye;
   for (const e of fell) {
     const far = Math.hypot(e.x - camera[0], e.y - camera[1], e.z - camera[2]);
@@ -305,10 +306,14 @@ function advance(dt) {
   const done = physics.settled && physics.count > 0;
   if (done && !finished) {
     finished = true;
-    if (view !== 'free') rig.aim(fitView({ pitch: 0.8 }));
+    acc = 0;
+    // End on the picture if that's how it ended, otherwise on the whole table.
+    const frame = topple.frames.get(topple.last);
+    if (view !== 'free') rig.aim(frame ?? fitView());
+    topple.hold = Boolean(frame);
   }
   if (view !== 'free') {
-    if (finished) { if (!calm) rig.orbit(dt * 0.07, 0); } else {
+    if (finished) { if (!calm && !topple.hold) rig.orbit(dt * 0.07, 0); } else {
       const narrow = stage.camera.aspect < 1 ? 1.12 : 1;
       const said = director.update(dt, fell.map((e) => ({ ...e, piece: built.dominoes[e.i].piece })), { shots: layout().shots, mode: view, frames: topple.frames, narrow });
       if (said) { if (said.cut && far(rig.view, said.view)) rig.cut(said.view); else rig.aim(said.view); }
@@ -457,15 +462,21 @@ function refresh() {
 }
 
 /** Lower resolution if frames keep arriving late, so motion stays smooth on older phones. */
+let last = 0, dots = 1;
 let sharp = Math.min(devicePixelRatio || 1, 2);
 function pace(dt) {
   slowFrames = dt > 0.024 ? slowFrames + 1 : Math.max(0, slowFrames - 0.5);
   if (slowFrames > 45 && sharp > 1) { sharp = Math.max(1, sharp - 0.25); slowFrames = 0; fitScreen(); }
 }
-function fitScreen() { stage.resize(root.clientWidth, root.clientHeight, sharp); }
+function fitScreen() {
+  const was = stage.camera.aspect;
+  stage.resize(root.clientWidth, root.clientHeight, sharp);
+  // Turned the phone: frame the build again for the new shape.
+  if (last && was < 1 !== stage.camera.aspect < 1 && !physics) rig.aim(fitView());
+  if (physics) topple.frames = pictureFrames();
+}
 new ResizeObserver(fitScreen).observe(root);
 
-let last = 0, dots = 1;
 function frame(t) {
   requestAnimationFrame(frame);
   const dt = Math.min(0.25, (t - last) / 1000 || 0.016);
