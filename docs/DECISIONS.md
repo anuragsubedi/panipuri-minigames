@@ -281,3 +281,8 @@ Append-only. Each entry: context, decision, why, consequences. Supersede rather 
 - **Date** 2026-12-20
 - Default photo tracing follows edges with local thresholds to preserve weaker changes in brightness. Keep the existing threshold-based contour extractor for high-contrast silhouettes.
 - For an open stroke, mirror the return path internally so the Fourier signal stays periodic. Draw only the outward half. No new runtime dependencies or network requests during tracing.
+
+## D-038 · Exact LoopSketch circle controls
+
+- **Date** 2026-12-28
+- Keep one exact circle count through source changes. The slider allocates individual stops to 1–16 and uses geometric spacing above 16. The number field and single-step buttons reach every integer. Doubling and halving clamp to the sample range, with odd halves rounded up.

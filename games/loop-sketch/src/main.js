@@ -1,4 +1,5 @@
-import { SAMPLES, SECONDS } from './config.js';
+import { DEFAULT_COUNT, MAX_COUNT, SAMPLES, SECONDS } from './config.js';
+import { circleCount, circleStop, circleStops } from './state/circles.js';
 import { analyze, approximate } from './state/fourier.js';
 import { trace } from './state/trace.js';
 import { photoEdges } from './state/photo-edges.js';
@@ -6,10 +7,19 @@ import { paint } from './ui/draw.js';
 import { nepal, pixels } from './source.js';
 const $ = (id) => document.getElementById(id);
 const canvas = document.querySelector('canvas');
+const exactCount = $('count');
+const countSlider = $('count-slider');
+const countButtons = [
+  [$('halve'), (n) => n / 2],
+  [$('subtract'), (n) => n - 1],
+  [$('add'), (n) => n + 1],
+  [$('double'), (n) => n * 2],
+];
 let photo = null,
   paths = [],
   spectra = [],
   models = [],
+  count = DEFAULT_COUNT,
   progress = 0,
   playing = false,
   last = 0,
@@ -23,15 +33,28 @@ function refresh() {
   draw();
 }
 function reconstruct() {
-  const n = +$('count').value;
-  models = spectra.map((s) => approximate(s, n));
+  models = spectra.map((s) => approximate(s, count));
   draw();
+}
+function syncCount(keepText = false) {
+  if (!keepText) exactCount.value = count;
+  countSlider.value = circleStop(count);
+  countSlider.setAttribute('aria-valuetext', count + (count === 1 ? ' circle' : ' circles'));
+  for (const [button, adjust] of countButtons)
+    button.setAttribute('aria-disabled', circleCount(adjust(count)) === count);
+}
+function changeCount(value, keepText = false) {
+  const next = circleCount(value, count);
+  const changed = count !== next;
+  count = next;
+  syncCount(keepText);
+  if (changed) reconstruct();
 }
 function load(outlines, message) {
   paths = outlines;
   spectra = paths.map(({ points, closed }) => analyze(points, SAMPLES, closed));
   $('strokes').textContent = paths.length + ' stroke' + (paths.length === 1 ? '' : 's');
-  $('source').textContent = photo ? 'Your photo' : 'Nepal';
+  $('source').textContent = photo ? 'Your image' : 'Nepal';
   $('example').setAttribute('aria-pressed', !photo);
   $('cleanup').hidden = !photo;
   $('status').textContent = message;
@@ -63,10 +86,6 @@ async function source(file) {
   try {
     const data = file ? await pixels(file) : await nepal();
     if (id !== request) return;
-    if (file && !photo && +$('count').value === 5) {
-      $('count').value = 64;
-      $('count').labels[0].querySelector('output').value = 64;
-    }
     photo = file ? data : null;
     if (photo) clean();
     else
@@ -96,11 +115,30 @@ $('example').onclick = () => source();
 $('trace-mode').onchange = () => {
   if (photo) clean();
 };
-for (const id of ['smooth', 'count', 'speed'])
+exactCount.max = MAX_COUNT;
+countSlider.max = circleStops.length - 1;
+exactCount.oninput = () => {
+  if (exactCount.validity.valid && Number.isFinite(exactCount.valueAsNumber))
+    changeCount(exactCount.valueAsNumber, true);
+};
+exactCount.onchange = () => changeCount(exactCount.valueAsNumber);
+exactCount.onblur = () => syncCount();
+exactCount.onkeydown = (e) => {
+  if (e.key === 'Enter') exactCount.blur();
+};
+countSlider.oninput = () => changeCount(circleStops[+countSlider.value]);
+for (const [button, adjust] of countButtons)
+  button.onclick = () => {
+    const next = circleCount(adjust(count));
+    if (next === count) return;
+    changeCount(next);
+    $('count-announcement').value = countSlider.getAttribute('aria-valuetext');
+  };
+syncCount();
+for (const id of ['smooth', 'speed'])
   $(id).oninput = (e) => {
     const control = e.target;
     control.labels[0].querySelector('output').value = control.value + (id === 'speed' ? '×' : '');
-    if (id === 'count') reconstruct();
   };
 $('smooth').onchange = () => {
   if (photo) clean();

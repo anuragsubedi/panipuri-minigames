@@ -9,8 +9,9 @@
 - **Beatween v0.1** — shipped (binaural beats tool, was "Drift"). Audio graph verified via an AudioContext probe (oscillators match L/R; noise loop; suspend on pause); layout verified at 375×667, ~426×826, 740×360 landscape and desktop, light + dark. **Not verified by ear**: needs a headphone listen.
 - **Orbit v0.2** — shipped and live (real units + clock, heaviest-bodies list, Solar system preset, zoom, saves; D-030). Gravity sandbox toy. Verified at 375×667, 740×360 landscape and 1280×800, light + dark; drag-launch, preview, select/delete, presets; 61 fps with 30 bodies (physics ≈ 0.3 ms/frame at 8×). Touch drag and pinch tested with synthetic pointer events only: **needs a real-phone try**.
 - **How it works** pages for all four games (`games/<name>/how.html`, D-031).
-- **Phase and LoopSketch** — in review on `phase-cloud` (D-036). Next check camera capture, touch interaction and sound on a phone before release.
-- 147 tests passing (`npm test`).
+- **Phase** — check touch interaction and sound on a phone (D-036).
+- **LoopSketch** — exact touch controls alongside Photo edges, Silhouette and Nepal (D-037, D-038). Physical phone camera capture still needs a check.
+- 150 tests passing (`npm test`).
 - `README.md` + `start.command` for non-technical players.
 - **Live site:** https://anuragsubedi.github.io/panipuri-minigames/. GitHub Pages serves the **`live`** branch (release branch, D-025); every push publishes.
 
@@ -117,3 +118,7 @@ Open repo-wide questions (user's call):
 ### 2026-12-20 — LoopSketch photo edges
 
 - Added a photo edge tracer with local thresholds, open strokes and a separate silhouette mode. Verified two palm examples and photo controls in headless Chromium at 375px and 1280px. Review branch `loopsketch-photo`.
+
+### 2026-12-28 — LoopSketch circle controls and photo tracing
+
+- Added exact circle entry, single-step buttons, ×2 and ÷2, and a coarse slider with room for low counts. Image changes retain the exact count. Photo edges and Silhouette remain available.

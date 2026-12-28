@@ -6,7 +6,7 @@
     <title>LoopSketch · panipuri</title>
     <meta
       name="description"
-      content="Trace a photo with rotating Fourier circles, right in your browser."
+      content="Draw Nepal and photos with rotating Fourier circles, right in your browser."
     />
     <link rel="stylesheet" href="../../shared/styles/tokens.css" />
     <link rel="stylesheet" href="../../shared/styles/base.css" />
@@ -32,7 +32,7 @@
       <section>
         <div class="sources">
           <button id="example" aria-pressed="true">Nepal</button>
-          <button id="choose">Choose photo</button>
+          <button id="choose">Choose image</button>
           <button id="camera">Camera</button>
           <input type="file" id="library" accept="image/*" hidden />
           <input type="file" id="capture" accept="image/*" capture="environment" hidden />
@@ -50,9 +50,21 @@
           ><input id="smooth" type="range" min="0" max="6" value="2" />
         </div>
         <div class="settings">
-          <div>
-            <label for="count">Circles <output>5</output></label
-            ><input id="count" type="range" min="1" max="1023" value="5" />
+          <div class="circle-controls">
+            <label for="count">Circles</label>
+            <div class="circle-buttons">
+              <button id="halve" aria-label="Halve circle count">÷2</button>
+              <button id="subtract" aria-label="Subtract one circle">−</button>
+              <input id="count" type="number" inputmode="numeric" min="1" max="1023" step="1" value="5" />
+              <button id="add" aria-label="Add one circle">+</button>
+              <button id="double" aria-label="Double circle count">×2</button>
+            </div>
+            <div class="circle-scale">
+              <span aria-hidden="true">1</span>
+              <input id="count-slider" aria-label="Coarse circle count" type="range" min="0" max="40" value="4" />
+              <span aria-hidden="true">1023</span>
+            </div>
+            <output id="count-announcement" class="visually-hidden"></output>
           </div>
           <div>
             <label for="speed">Draw speed <output>1×</output></label
@@ -71,7 +83,7 @@
             step=".001"
           />
         </div>
-        <p>Photos stay on this device. For a cleaner trace, crop close and use even lighting.</p>
+        <p>Images stay on this device. For a cleaner trace, crop close and use even lighting.</p>
       </section>
     </main>
   </body>
