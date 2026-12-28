@@ -1,0 +1,88 @@
+/** Every tunable for Clack. One world unit = the height of a standard domino. */
+
+/** Real domino proportions (48 × 24 × 7.5 mm), standing on the short edge. */
+export const DOMINO = { h: 1, w: 0.5, t: 0.16 };
+
+export const LIMITS = {
+  dominoes: 10000,
+  /** Half-size of the table, in units. */
+  table: 80,
+  undo: 60,
+  textLength: 24,
+  photoCols: 48,
+};
+
+/** How a path is laid out. `spacing` is in domino heights, so it scales with size. */
+export const PATH = {
+  spacing: { min: 0.35, max: 0.75, default: 0.5 },
+  size: { min: 0.6, max: 3, default: 1 },
+  /** Each domino in a growing line is this much bigger than the last, up to maxScale. */
+  growRate: 1.045,
+  maxScale: 7,
+  minPoints: 2,
+  /** Half-width of the average that rounds corners, for a standard domino. */
+  corner: 0.8,
+};
+
+/** Automatic bridges where one line crosses another. */
+export const BRIDGE = {
+  /** Deck height above whatever it crosses. */
+  clearance: 1.42,
+  /** Height gained per domino on the way up and lost on the way down. */
+  rise: 0.13,
+  /** Flat dominoes on each side of the crossing. */
+  flat: 1,
+  deck: 0.16,
+  width: 0.78,
+  pillarEvery: 4,
+};
+
+export const FIELD = { lane: 0.56, step: 0.5, dark: '#2b2724', blank: '#f6efe2' };
+
+export const TOWER = { min: 2, max: 12, default: 6 };
+export const BALL = { min: 0.35, max: 1.2, default: 0.55 };
+
+export const PHYSICS = {
+  /** Units per second². Real gravity at this scale is about 204; lower reads as "big and heavy". */
+  gravity: 70,
+  step: 1 / 120,
+  /** Longest slice of real time simulated in one frame, so a slow phone slows down instead of freezing. */
+  maxFrame: 1 / 20,
+  friction: { domino: 0.32, floor: 0.75, ball: 0.5 },
+  density: { domino: 1, tower: 0.12, ball: 0.55 },
+  restitution: { domino: 0.02, ball: 0.25 },
+  /** Speed given to the top edge of a pushed domino. */
+  push: 3.2,
+  /** A domino counts as toppled past this tilt (cosine of 25°). */
+  toppledCos: 0.906,
+  /** Fallen dominoes that stay this slow for this long are frozen in place. */
+  freeze: { speed: 0.22, spin: 0.35, seconds: 0.45 },
+};
+
+export const SPEEDS = [0.25, 0.5, 1, 2];
+
+export const PALETTE = [
+  { id: 'chili', name: 'Chili', hex: '#e8432f' },
+  { id: 'mango', name: 'Mango', hex: '#f59a23' },
+  { id: 'lemon', name: 'Lemon', hex: '#f7cf3d' },
+  { id: 'mint', name: 'Mint', hex: '#35b574' },
+  { id: 'lagoon', name: 'Lagoon', hex: '#19a7b8' },
+  { id: 'cobalt', name: 'Cobalt', hex: '#2f6fe4' },
+  { id: 'grape', name: 'Grape', hex: '#8a4fdc' },
+  { id: 'rose', name: 'Rose', hex: '#ef6a9a' },
+  { id: 'milk', name: 'Milk', hex: '#f6efe2' },
+  { id: 'cocoa', name: 'Cocoa', hex: '#3a2f2a' },
+];
+
+export const CAMERA = {
+  fov: 42,
+  /** Pitch above the table, radians. */
+  pitch: { min: 0.09, max: 1.5 },
+  distance: { min: 2.5, max: 130 },
+  halfLife: { build: 0.05, follow: 0.28, blend: 0.4 },
+  /** Shots placed by the player take over when the falling front is this close to what they look at. */
+  shotRange: 9,
+  /** Shortest time a shot stays up, so the view doesn't flicker between cameras. */
+  minShotSeconds: 1.6,
+  maxShots: 12,
+};
