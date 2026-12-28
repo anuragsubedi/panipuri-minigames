@@ -74,6 +74,7 @@ let aim = null;
 let listOpen = false;
 let launchedOnce = false;
 let zoomedOnce = false;
+let pinching = false;
 let flashes = [];
 let carry = 0;
 let center = [0, 0];
@@ -194,6 +195,7 @@ createLauncher(canvas, {
     refresh();
   },
   onZoom: zoomBy,
+  onPinch: active => { pinching = active; },
 });
 
 // Zoomed out, the same drag covers more sky; scale launch speed like orbital
@@ -257,8 +259,14 @@ function setPaused(next) {
   refresh();
 }
 
-function zoomBy(factor) {
+function zoomBy(factor, from, to) {
+  const anchor = from && camera().toWorld(...from);
   viewRadius = Math.min(ZOOM.max, Math.max(ZOOM.min, viewRadius * factor));
+  if (anchor) {
+    const after = camera().toWorld(...to);
+    center[0] += anchor[0] - after[0];
+    center[1] += anchor[1] - after[1];
+  }
   if (!zoomedOnce) {
     zoomedOnce = true;
     updateOverlay();
@@ -404,7 +412,7 @@ function frame(now) {
   }
   if (trailsOn && dirty) trails.record(world.bodies, trailStep());
 
-  if (world.bodies.length) {
+  if (!pinching && world.bodies.length) {
     const c = centerOfMass(world.bodies);
     const next = [approach(center[0], c.x, seconds, CAMERA_HALF_LIFE), approach(center[1], c.y, seconds, CAMERA_HALF_LIFE)];
     if (Math.abs(next[0] - center[0]) + Math.abs(next[1] - center[1]) > 1e-3) dirty = true;

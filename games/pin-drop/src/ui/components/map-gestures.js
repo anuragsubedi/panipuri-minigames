@@ -92,12 +92,14 @@ export function attachMapGestures(surface, { tapSlopPx, wheelZoomPerPixel, isOnP
   surface.addEventListener('pointermove', move);
   surface.addEventListener('pointerup', up);
   surface.addEventListener('pointercancel', up);
+  surface.addEventListener('lostpointercapture', up);
   surface.addEventListener('wheel', wheel, { passive: false });
   return () => {
     surface.removeEventListener('pointerdown', down);
     surface.removeEventListener('pointermove', move);
     surface.removeEventListener('pointerup', up);
     surface.removeEventListener('pointercancel', up);
+    surface.removeEventListener('lostpointercapture', up);
     surface.removeEventListener('wheel', wheel);
   };
 }

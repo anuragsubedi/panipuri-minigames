@@ -316,3 +316,9 @@ Rules:
 ### LoopSketch illustration
 
 The module worker in `games/loop-sketch/src/illustration-worker.js` receives bounded grayscale pixels. `state/face.js` evaluates the converted frontal-face classifier in `state/cascade.js` (source and Intel license embedded). `state/illustration.js` reuses fine gradients from `state/photo-edges.js` for long contours and optional shorter face strokes. The worker returns only paths and a temporary box. No photo data leaves the device.
+
+### Play pages and build information (D-040)
+
+Include shared/js/play-touch.js on each game index only. The root touch-action permits scrolling. Individual interactive surfaces keep their own pointer handling. A cancelable multi-touch and WebKit gesture fallback protects mixed targets. The ?zoom=browser link in each how.html restores browser gestures.
+
+On expanding “What’s new & build ID”, shared/js/build-info.js revalidates the same-origin app and shared files listed in shared/build-files.json. The ID is the slug and first 12 hex digits of SHA-256 over JSON pairs of sorted paths and text (shared first, then app). It identifies current served content, including help, rather than a Git SHA or an older tab's in-memory state. HTTPS or localhost is required. Play incurs no hashing requests. After adding, removing or renaming files, run `node tests/shared/build-files.test.js --refresh`. Extend its file types for new asset formats. Keep dated release notes in each how.html.

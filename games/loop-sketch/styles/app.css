@@ -224,3 +224,13 @@ p {
     font-size: 13px;
   }
 }
+
+.topbar, main {
+  padding-inline: max(16px, env(safe-area-inset-left)) max(16px, env(safe-area-inset-right));
+}
+main {
+  padding-bottom: max(24px, env(safe-area-inset-bottom));
+}
+#trace-mode {
+  font-size: max(16px, 1em);
+}

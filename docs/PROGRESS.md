@@ -8,10 +8,10 @@
 - **Pin Drop: Nepal map** (D-035) — Survey Department boundaries (official outline incl. Kalapani–Lipulekh–Limpiyadhura): 7 provinces, 77 districts, 753 palika lines fading in on zoom, 23 rivers. Topics Cities (all 753 palikas; rural on Hard), Landmarks (78), Nature (74: parks, lakes, rivers, peaks), Mix. Rivers, parks and lakes score as shapes. Verified headless at 375×667 and 1280×800, light + dark: full 10-round games in every topic, no console errors, no network during play, no page scroll or intro overflow. **Needs a real-phone try.** 9 places held back (`"todo"` in the source lists) until they have trustworthy coordinates: Kanchenjunga, Cho Oyu, Makalu, Ganesh Himal, Himalchuli, Marsyangdi and Arun III hydropower, Kakrebihar, Malikarjun Temple. Fame tiers for Nepal are hand-set so far (Wikidata counts not yet fetched).
 - **Beatween v0.1** — shipped (binaural beats tool, was "Drift"). Audio graph verified via an AudioContext probe (oscillators match L/R; noise loop; suspend on pause); layout verified at 375×667, ~426×826, 740×360 landscape and desktop, light + dark. **Not verified by ear**: needs a headphone listen.
 - **Orbit v0.2** — shipped and live (real units + clock, heaviest-bodies list, Solar system preset, zoom, saves; D-030). Gravity sandbox toy. Verified at 375×667, 740×360 landscape and 1280×800, light + dark; drag-launch, preview, select/delete, presets; 61 fps with 30 bodies (physics ≈ 0.3 ms/frame at 8×). Touch drag and pinch tested with synthetic pointer events only: **needs a real-phone try**.
-- **How it works** pages for all four games (`games/<name>/how.html`, D-031).
+- **How it works** pages for all seven apps (`games/<name>/how.html`, D-031).
 - **Phase** — check touch interaction and sound on a phone (D-036).
 - **LoopSketch** — exact touch controls alongside Photo edges, Silhouette and Nepal (D-037, D-038). Physical phone camera capture still needs a check.
-- 150 tests passing (`npm test`).
+- 156 tests passing (`npm test`).
 - `README.md` + `start.command` for non-technical players.
 - **Live site:** https://anuragsubedi.github.io/panipuri-minigames/. GitHub Pages serves the **`live`** branch (release branch, D-025); every push publishes.
 
@@ -126,3 +126,7 @@ Open repo-wide questions (user's call):
 ### LoopSketch · Illustration
 
 Added optional Illustration for local photos, retaining Photo edges, Silhouette and circle controls. Tested eight public fixtures in phone-width Chromium, including worker failure and cancellation checks. Small distant subjects, busy backgrounds and non-frontal faces remain difficult. Physical iOS timing remains unverified.
+
+### Mobile play and build IDs (D-040, review branch)
+
+All seven apps share touch handling and a browser-zoom link in help. Phase and Orbit pinch around the fingers. Chromium touch emulation kept page scale at 1 across controls, mixed targets and scene gestures. WebKit and Chromium checked phone and tablet layouts and LoopSketch controls. Next, repeat on physical iPhone and iPad Safari before signing off on device behavior.

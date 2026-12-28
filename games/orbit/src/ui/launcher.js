@@ -11,10 +11,11 @@
  *          onSelect: (id: number | null) => void,
  *          onAim: (aim: {start: [number, number], end: [number, number]} | null) => void,
  *          onLaunch: (aim: {start: [number, number], end: [number, number]}) => void,
- *          onZoom: (factor: number) => void}} opts onZoom multiplies the view radius
+ *          onPinch: (active: boolean) => void,
+ *          onZoom: (factor: number, from?: number[], to?: number[]) => void}} opts onZoom multiplies the view radius
  * @returns {() => void} cleanup
  */
-export function createLauncher(canvas, { minDragPx, wheelPerPixel, toWorld, hitTest, onSelect, onAim, onLaunch, onZoom }) {
+export function createLauncher(canvas, { minDragPx, wheelPerPixel, toWorld, hitTest, onSelect, onAim, onLaunch, onZoom, onPinch }) {
   const pointers = new Map();
   let drag = null;
   let pinch = null;
@@ -23,9 +24,12 @@ export function createLauncher(canvas, { minDragPx, wheelPerPixel, toWorld, hitT
     const rect = canvas.getBoundingClientRect();
     return [event.clientX - rect.left, event.clientY - rect.top];
   };
-  const spread = () => {
+  const pair = () => {
     const [a, b] = [...pointers.values()];
-    return Math.hypot(a[0] - b[0], a[1] - b[1]);
+    return {
+      distance: Math.hypot(a[0] - b[0], a[1] - b[1]),
+      midpoint: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2],
+    };
   };
   const endDrag = () => {
     if (drag?.aiming) onAim(null);
@@ -35,6 +39,7 @@ export function createLauncher(canvas, { minDragPx, wheelPerPixel, toWorld, hitT
 
   const down = (event) => {
     if (event.pointerType === 'mouse' && event.button !== 0) return;
+    if (pointers.size >= 2) return;
     pointers.set(event.pointerId, local(event));
     try {
       canvas.setPointerCapture(event.pointerId);
@@ -44,10 +49,11 @@ export function createLauncher(canvas, { minDragPx, wheelPerPixel, toWorld, hitT
     if (pointers.size === 2) {
       // A second finger turns any drag into a pinch.
       endDrag();
-      pinch = { last: spread() };
+      pinch = pair();
+      onPinch(true);
       return;
     }
-    if (pointers.size > 2 || pinch) return;
+    if (pinch) return;
     const [sx, sy] = pointers.get(event.pointerId);
     drag = { pointerId: event.pointerId, sx, sy, start: toWorld(sx, sy), bodyId: hitTest(sx, sy), aiming: false };
   };
@@ -57,9 +63,11 @@ export function createLauncher(canvas, { minDragPx, wheelPerPixel, toWorld, hitT
     const point = local(event);
     pointers.set(event.pointerId, point);
     if (pinch && pointers.size === 2) {
-      const now = spread();
-      if (now > 0 && pinch.last > 0) onZoom(pinch.last / now);
-      pinch.last = now;
+      const now = pair();
+      if (now.distance > 4 && pinch.distance > 4) {
+        onZoom(pinch.distance / now.distance, pinch.midpoint, now.midpoint);
+      }
+      pinch = now;
       return;
     }
     if (!drag || event.pointerId !== drag.pointerId || drag.bodyId != null) return;
@@ -75,6 +83,7 @@ export function createLauncher(canvas, { minDragPx, wheelPerPixel, toWorld, hitT
   const up = (event) => {
     if (!pointers.delete(event.pointerId)) return;
     if (pinch) {
+      onPinch(false);
       if (pointers.size === 0) pinch = null;
       return;
     }
@@ -91,7 +100,8 @@ export function createLauncher(canvas, { minDragPx, wheelPerPixel, toWorld, hitT
   };
 
   const cancel = (event) => {
-    pointers.delete(event.pointerId);
+    if (!pointers.delete(event.pointerId)) return;
+    if (pinch) onPinch(false);
     if (pointers.size === 0) pinch = null;
     if (drag && event.pointerId === drag.pointerId) endDrag();
   };
@@ -107,12 +117,14 @@ export function createLauncher(canvas, { minDragPx, wheelPerPixel, toWorld, hitT
   canvas.addEventListener('pointermove', move);
   canvas.addEventListener('pointerup', up);
   canvas.addEventListener('pointercancel', cancel);
+  canvas.addEventListener('lostpointercapture', cancel);
   canvas.addEventListener('wheel', wheel, { passive: false });
   return () => {
     canvas.removeEventListener('pointerdown', down);
     canvas.removeEventListener('pointermove', move);
     canvas.removeEventListener('pointerup', up);
     canvas.removeEventListener('pointercancel', cancel);
+    canvas.removeEventListener('lostpointercapture', cancel);
     canvas.removeEventListener('wheel', wheel);
   };
 }

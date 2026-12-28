@@ -290,3 +290,9 @@ Append-only. Each entry: context, decision, why, consequences. Supersede rather 
 ## D-039 · Optional local Illustration mode
 
 Keep Photo edges as the fast default and preserve the exact circle count. For Illustration, detect one frontal face on-device and reserve up to 37% of the strokes for shorter marks there. Reusing continuous edges retained cup rims better than tracing posterized bands. The worker and compact Intel-licensed OpenCV cascade load only on request. Switching modes terminates the worker. Failure restores Photo edges.
+
+## D-040 · Touch during play and content-based build IDs
+
+Keep document scrolling available on play pages. Limit pinch and double-tap page zoom there so two fingers can operate a scene or cross controls safely. Leave the hub and help pages zoomable. Every help page links to a browser-zoom mode that returns touch gestures to the browser. Safari and assistive technologies can still override site preferences.
+
+Keep branch Pages and .nojekyll (D-025). Static responses have no reliable Git revision or build time. Show dated release history separately from a fingerprint of the files served when help is expanded. This avoids claiming that a branch tip is deployed.

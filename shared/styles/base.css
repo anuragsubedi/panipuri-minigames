@@ -86,3 +86,17 @@ a.topbar__title:hover {
 a.topbar__title {
   text-decoration: none;
 }
+
+/* Intersect descendant gestures with the page policy, including blank margins.
+   Preserve both scroll axes and let individual drawing surfaces claim drags. */
+html.play-touch {
+  touch-action: pan-x pan-y;
+}
+html.browser-zoom body * {
+  touch-action: auto !important;
+}
+.topbar__how {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}

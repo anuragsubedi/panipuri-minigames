@@ -675,7 +675,10 @@ function go(i, push = true) {
   const [, name, units, height, , palette, scale, start] = scenes[scene];
   document.body.classList.toggle('double', scene === 5);
   if (scene === 5) seedFamily();
-  if (push) history.pushState({}, '', url(scene));
+  if (push) {
+    const suffix = document.documentElement.classList.contains('browser-zoom') ? '&zoom=browser' : '';
+    history.pushState({}, '', url(scene) + suffix);
+  }
   menu.hidden = panel.hidden = true;
   $('#cue').textContent =
     [
@@ -797,7 +800,7 @@ function startGrab(e) {
   const which = near(e, handles[2]) < 29 ? 2 : near(e, handles[1]) < 29 ? 1 : 0;
   if (!which) return false;
   const state = pathDP[Math.floor((position() % 48) * hz)];
-  grab = { id: e.pointerId, which, angles: state.slice(0, 2) };
+  grab = { pointer: e, resume: playing, id: e.pointerId, which, angles: state.slice(0, 2) };
   spin(false);
   update(() => (playing = false));
   return true;
@@ -847,13 +850,20 @@ function pair() {
   ];
 }
 canvas.onpointerdown = (e) => {
+  if (hands.size >= 2) return;
   canvas.setPointerCapture(e.pointerId);
-  if (grab || (!hands.size && startGrab(e))) return;
+  if (grab) {
+    // A second finger turns a tentative handle drag into a camera gesture.
+    hands.set(grab.id, grab.pointer);
+    cancelGrab();
+  }
+  if (!hands.size && startGrab(e)) return;
   hands.set(e.pointerId, e);
   tap = hands.size === 1 ? e : null;
 };
 canvas.onpointermove = (e) => {
   if (grab?.id === e.pointerId) {
+    grab.pointer = e;
     moveGrab(e);
     return;
   }
@@ -866,11 +876,19 @@ canvas.onpointermove = (e) => {
     const [x, y, r, a] = pair();
     hands.set(e.pointerId, e);
     const [u, v, s, b] = pair();
+    // Apply the similarity transform about the old midpoint, using the
+    // actual projected origin (Double Pendulum has a different offset).
+    const ox = X / d - x, oy = Y / d - y;
+    const before = zoom;
     px += (u - x) / innerWidth;
     py += (v - y) / innerHeight;
     if (r > 4 && s > 4) {
       zoom = clamp((zoom * s) / r);
-      roll += b - a;
+      const turn = b - a;
+      roll += turn;
+      const scale = zoom / before;
+      px += (scale * (ox * cos(turn) - oy * sin(turn)) - ox) / innerWidth;
+      py += (scale * (ox * sin(turn) + oy * cos(turn)) - oy) / innerHeight;
     }
   } else {
     const dx = e.clientX - old.clientX,
@@ -892,7 +910,7 @@ canvas.onpointerup = (e) => {
     drop();
     return;
   }
-  hands.delete(e.pointerId);
+  if (!hands.delete(e.pointerId)) return;
   if (tap) {
     if (!panel.hidden || !menu.hidden) panel.hidden = menu.hidden = true;
     else if (document.body.classList.contains('clean') || scene === 5 || !playBody(e))
@@ -900,9 +918,14 @@ canvas.onpointerup = (e) => {
   }
   tap = null;
 };
-canvas.onpointercancel = (e) => {
-  if (grab?.id === e.pointerId) drop();
-  hands.delete(e.pointerId);
+function cancelGrab() {
+  const { resume } = grab;
+  grab = null;
+  update(() => (playing = resume));
+}
+canvas.onlostpointercapture = canvas.onpointercancel = (e) => {
+  if (grab?.id === e.pointerId) cancelGrab();
+  if (!hands.delete(e.pointerId)) return;
   tap = null;
 };
 canvas.oncontextmenu = (e) => e.preventDefault();
@@ -911,7 +934,17 @@ canvas.onwheel = (e) => {
   zoom = clamp(zoom * Math.exp(-0.0015 * e.deltaY));
   draw(position());
 };
-canvas.addEventListener('gesturestart', (e) => e.preventDefault());
+window.addEventListener('blur', clearPointers);
+window.addEventListener('orientationchange', clearPointers);
+function clearPointers() {
+  for (const id of [...hands.keys(), grab?.id]) {
+    if (id != null && canvas.hasPointerCapture(id)) canvas.releasePointerCapture(id);
+  }
+  hands.clear();
+  tap = null;
+  if (grab) cancelGrab();
+  release();
+}
 window.onkeydown = (e) => {
   if (e.target.matches('select,input')) return;
   if (e.metaKey || e.ctrlKey || e.altKey) return;
