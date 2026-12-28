@@ -1,0 +1,618 @@
+/** Wires layout, physics, 3D view, sound and controls together. The only module that knows them all. */
+import { CAMERA, FIELD, FINISHES, LIMITS, BALL, STACK, TOWER, TREE } from './config.js';
+import { createSound, SOUNDS } from './audio/sound.js';
+import { photoToCells } from './input/photo.js';
+import { listen } from './input/pointer.js';
+import { cleanLayout, cleanShot, decodeLayout, encodeLayout, packLayout } from './layout/codec.js';
+import { addPiece, expandLayout, finishScene } from './layout/expand.js';
+import { amend, record, redo, startHistory, undo } from './layout/history.js';
+import { clamp, rotate } from './layout/math.js';
+import * as P from './layout/pieces.js';
+import { PRESETS } from './layout/presets.js';
+import { loadPhysics, startRun } from './physics/client.js';
+import { PLACES, ROOM, RUG, clampX, clampZ, furnitureAt, groundAt } from './room.js';
+import * as store from './storage.js';
+import { createHud } from './ui/hud.js';
+import { createDirector, VIEWS } from './view/director.js';
+import { createRig, eyeOf, framePoints } from './view/camera-rig.js';
+import { createStage } from './view/stage.js';
+import { themeOr } from './view/themes.js';
+
+const root = document.getElementById('app');
+const dark = matchMedia('(prefers-color-scheme: dark)').matches;
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const prefs = store.loadPrefs();
+
+let history = startHistory({ pieces: [], shots: [], theme: '' });
+let built = expandLayout([]);
+let tool = 'move', selected = null, style = { ...P.DEFAULT_STYLE, color: { ...P.DEFAULT_STYLE.color } };
+let view = VIEWS.includes(prefs.view) ? prefs.view : 'auto', speed = 1, sound = SOUNDS.includes(prefs.sound) ? prefs.sound : 'real';
+let physics = null, loading = false, finished = false, rising = null, quality = ['low', 'medium', 'high'].includes(prefs.quality) ? prefs.quality : 'auto', level = 'medium';
+let repeat = 1, stats = prefs.stats === true || new URLSearchParams(location.search).has('stats');
+let stroke = null, grab = null, learned = Boolean(prefs.learned), keepOld = null;
+const layout = () => history.now;
+
+const hud = createHud(root, {
+  tool: setTool, topple, reset, undo: () => step(undo), redo: () => step(redo), fit: () => rig.aim(fitView()), visit,
+  quality(v) { quality = v; savePrefs(); setLevel(v === 'auto' ? firstLevel() : v); refresh(); },
+  repeat(v) { repeat = v; refresh(); }, stats(v) { stats = v; savePrefs(); refresh(); },
+  view(v) { view = v; if (v === 'free') hud.say('Drag to turn, two fingers to slide and zoom'); savePrefs(); refresh(); },
+  speed(v) { speed = v; refresh(); },
+  sound(v) { sound = clacks.mode = v; clacks.unlock(); savePrefs(); refresh(); },
+  theme(v) { change({ theme: v }); },
+  add, addWords: (text) => place(P.makeWords(text, 0, 0, style.color.a)),
+  async addPhoto(file) {
+    hud.say('Turning your photo into dominoes…', 6000);
+    try { place(P.makePhoto(await photoToCells(file), 0, 0)); hud.say('Your photo appears as they fall'); } catch { hud.say('That file didn’t open as a picture'); }
+  },
+  style: restyle, turn: (d) => edit((p) => P.turnPiece(p, (d * Math.PI) / 12)), resize, copy, remove,
+  starts() { const on = P.starters(layout().pieces).some((p) => p.id === selected); edit((p) => ({ ...p, starts: !on })); if (on && P.starters(layout().pieces).some((p) => p.id === selected)) hud.say('The first piece starts when no other is marked'); },
+  addShot() { const shot = cleanShot(rig.goal); change({ shots: [...layout().shots, shot] }); hud.say('Camera placed'); },
+  goShot: (i) => rig.aim(layout().shots[i]), removeShot: (i) => change({ shots: layout().shots.filter((_, k) => k !== i) }),
+  preset(id) { load({ pieces: PRESETS.find((p) => p.id === id).make(), shots: [], theme: layout().theme }); },
+  save(name) {
+    if (!layout().pieces.length) { hud.say('Build something first'); return false; }
+    const list = [{ name: name || `Build ${store.loadBuilds().length + 1}`, count: built.dominoes.length, at: Date.now(), layout: packLayout(layout()) }, ...store.loadBuilds()];
+    const ok = store.saveBuilds(list);
+    hud.say(ok ? 'Saved on this device' : 'This browser is out of storage');
+    hud.builds(store.loadBuilds());
+    return ok;
+  },
+  load(i) { const l = cleanLayout(store.loadBuilds()[i]?.layout); if (l) load(l); else hud.say('That build can’t be opened'); },
+  forget(i) { store.saveBuilds(store.loadBuilds().filter((_, k) => k !== i)); hud.builds(store.loadBuilds()); },
+  share, clear() { if (layout().pieces.length) { change({ pieces: [], shots: [] }); hud.say('Cleared. Undo brings it back'); } },
+});
+const stage = createStage(hud.surface);
+const rig = createRig({ x: 0, y: 0, z: 0, yaw: 0.6, pitch: 0.7, distance: 24 });
+const director = createDirector();
+const clacks = createSound();
+clacks.mode = sound;
+
+// ————— Layout changes
+
+const themeNow = () => themeOr(layout().theme, dark ? 'evening' : 'day');
+const pieceOf = (id) => layout().pieces.find((p) => p.id === id) ?? null;
+
+function rebuild() {
+  built = expandLayout(layout().pieces);
+  if (!pieceOf(selected)) selected = null;
+  showBuilt();
+  stage.markShots(layout().shots.map((s) => ({ eye: eyeOf(s), target: [s.x, s.y, s.z] })));
+}
+
+const isPicked = (d) => d.piece === selected;
+let lit = '';
+function showBuilt() {
+  stage.show(built, selected ? isPicked : null);
+  if (lit !== themeNow()) stage.setTheme(lit = themeNow());
+}
+
+function change(part, { keep = false } = {}) {
+  const next = { ...layout(), ...part };
+  history = keep ? amend(history, next) : record(history, next);
+  rebuild();
+  refresh();
+  remember();
+}
+
+let saveTimer = 0;
+function remember() {
+  // Opening someone's link must not lose the build that was here before.
+  if (keepOld) { store.saveBuilds([keepOld, ...store.loadBuilds()]); keepOld = null; hud.builds(store.loadBuilds()); }
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => store.saveCurrent(packLayout(layout())), 400);
+}
+
+function step(way) {
+  if (physics) return;
+  history = way(history);
+  rebuild(); refresh(); remember();
+}
+
+function load(next) {
+  leavePlay();
+  history = record(history, next);
+  selected = null;
+  rebuild(); refresh(); remember();
+  rig.aim(fitView());
+}
+
+const edit = (fn, options) => { if (pieceOf(selected)) change({ pieces: layout().pieces.map((p) => (p.id === selected ? fn(p) : p)) }, options); };
+
+function place(piece) {
+  const spot = freeSpot(piece);
+  const next = P.movePiece(piece, spot.x, spot.z);
+  selected = next.id;
+  tool = 'move';
+  const before = built.skipped;
+  change({ pieces: [...layout().pieces, next] });
+  if (built.dominoes.length >= LIMITS.dominoes) hud.say(`That’s the limit: ${LIMITS.dominoes.toLocaleString('en')} dominoes`);
+  else if (built.skipped > before + 8) hud.say('Some dominoes overlapped, so they were left out. Drag it to a clear spot.');
+  showPiece(next);
+}
+
+function add(kind, id) {
+  if (kind === 'shape') place(P.makeShape(id, 0, 0, style));
+  else if (kind === 'picture') place(P.makePicture(id, 0, 0));
+  else if (kind === 'tower') place({ ...P.makeTower(0, 0, style.color), finish: style.finish });
+  else if (kind === 'stack') place(P.makeStack(id, 0, 0, style));
+  else if (kind === 'tree') place(P.makeTree(0, 0, style));
+  else place(P.makeBall(0, 0, style.color));
+}
+
+/** Middle of the view if there's room, otherwise the nearest clear place around it. */
+function freeSpot(piece) {
+  const x = clampX(rig.goal.x), z = clampZ(rig.goal.z);
+  const own = addPiece(expandLayout([]), P.movePiece(piece, 0, 0), { commit: false });
+  // Shape the piece around (0, 0) on open floor, whatever happens to stand there.
+  const parts = own.dominoes.length ? own.dominoes : own.balls;
+  const some = parts.filter((_, i) => i % Math.ceil(parts.length / 80) === 0), levelOnly = piece.type !== 'path';
+  for (const want of [true, false]) for (let r = 0; r < 70; r += 2) {
+    for (let a = 0; a < (r ? 12 : 1); a++) {
+      const dx = x + Math.cos((a * Math.PI) / 6) * r, dz = z + Math.sin((a * Math.PI) / 6) * r, y = groundAt(dx, dz);
+      if (Math.abs(dx) > ROOM.hx - 2 || Math.abs(dz) > ROOM.hz - 2) continue;
+      const clear = some.every((d) => {
+        const px = d.x + dx, pz = d.z + dz;
+        if (Math.abs(px) > ROOM.hx - 1 || Math.abs(pz) > ROOM.hz - 1) return false;
+        if ((want || levelOnly) && (groundAt(px, pz, 0.5) !== y || groundAt(px, pz, -0.5) !== y)) return false;
+        let free = true;
+        built.occ.near(px, pz, 0.9, (o) => { if (Math.abs(o.y - y) < 1.5) free = false; });
+        return free;
+      });
+      if (clear) return { x: dx, z: dz };
+    }
+  }
+  return { x, z };
+}
+
+function restyle(part, done) {
+  const { color, ...rest } = part;
+  style = { ...style, ...rest, color: { ...style.color, ...color } };
+  const p = pieceOf(selected);
+  if (!p || p.type === 'field') { refresh(); return; }
+  const next = p.type === 'path' ? { ...p, ...rest, color: { ...p.color, ...color } } : { ...p, ...(rest.finish ? { finish: rest.finish } : {}), color: { ...p.color, ...color } };
+  const pieces = layout().pieces.map((q) => (q === p ? next : q));
+  if (!restyle.live) { restyle.live = true; change({ pieces }); } else change({ pieces }, { keep: true });
+  if (done) restyle.live = false;
+}
+
+function resize(d) {
+  edit((p) => {
+    if (p.type === 'path') return P.stretchPiece(p, d > 0 ? 1.12 : 1 / 1.12);
+    const levels = { tower: TOWER, stack: STACK, tree: TREE }[p.type];
+    if (levels) return { ...p, levels: clamp(p.levels + d, levels.min, levels.max) };
+    if (p.type === 'ball') return { ...p, r: clamp(Math.round((p.r + d * 0.1) * 100) / 100, BALL.min, BALL.max) };
+    return p;
+  });
+}
+
+function copy() {
+  const p = pieceOf(selected);
+  if (!p) return;
+  const twin = P.copyPiece(p);
+  selected = twin.id;
+  change({ pieces: [...layout().pieces, twin] });
+}
+
+function remove() {
+  if (!pieceOf(selected)) return;
+  change({ pieces: layout().pieces.filter((p) => p.id !== selected) });
+}
+
+function select(id) {
+  selected = id;
+  const p = pieceOf(id);
+  if (p?.type === 'path') style = { size: p.size, spacing: p.spacing, grow: p.grow, bridge: p.bridge, finish: p.finish ?? 'plastic', color: { ...p.color } };
+  else if (p?.color) style = { ...style, color: { ...p.color } };
+  stage.glow(built.dominoes, id ? isPicked : null);
+  refresh();
+}
+
+function setTool(next) {
+  tool = next;
+  hud.close();
+  if (next === 'draw') select(null);
+  refresh();
+}
+
+async function share() {
+  if (!layout().pieces.length) { hud.say('Build something first'); return; }
+  const url = `${location.origin}${location.pathname}#b=${await encodeLayout(layout())}`;
+  try {
+    if (navigator.share && matchMedia('(pointer: coarse)').matches) { await navigator.share({ title: 'Clack', text: 'Knock these over', url }); return; }
+    await navigator.clipboard.writeText(url);
+    hud.say(url.length > 6000 ? 'Link copied. It’s long, so some chat apps may cut it' : 'Link copied. The whole build is inside it');
+  } catch (e) { if (e?.name !== 'AbortError') hud.say('Couldn’t share from this browser'); }
+}
+
+// ————— Framing
+
+/** Corners of up to 400 dominoes plus the balls: enough to frame any build. */
+function outline(list, balls = []) {
+  const pts = [], every = Math.ceil(list.length / 400);
+  list.forEach((d, i) => { if (i % every === 0 || i === list.length - 1 || d.y > 2) pts.push([d.x, d.y, d.z], [d.x, d.y + d.s, d.z]); });
+  for (const b of balls) pts.push([b.x, b.y - b.r, b.z], [b.x, b.y + b.r, b.z]);
+  return pts.length ? pts : [[-6, 0, -6], [6, 0, -6], [6, 0, 6], [-6, 0, 6]];
+}
+/** Lens and the parts of the screen that controls cover. */
+function lens() {
+  const { height } = stage.size;
+  return { aspect: stage.camera.aspect, fov: stage.camera.fov, top: 64 / height, bottom: (physics && stage.camera.aspect < 0.7 ? 128 : 90) / height };
+}
+const ANYWHERE = Array.from({ length: 24 }, (_, i) => (i * Math.PI) / 12 + 0.13);
+/** Prefers the angle that shows the build largest, without peeking at the hidden side of a picture. */
+function fitView(options = {}) {
+  const pictures = physics ? [] : layout().pieces.filter((p) => p.type === 'field');
+  const fair = ANYWHERE.filter((yaw) => pictures.every((p) => Math.cos(yaw - p.rot) > -0.05));
+  // From the front, where the room is open; pictures that read from elsewhere win.
+  const front = stage.camera.aspect < 1 ? [] : (fair.length ? fair : ANYWHERE).filter((yaw) => Math.abs(Math.atan2(Math.sin(yaw), Math.cos(yaw))) < 0.8);
+  return framePoints(outline(built.dominoes, built.balls), { ...lens(), pitch: 0.78, yaws: front.length ? front : fair.length ? fair : ANYWHERE, ...options });
+}
+/** Goes to a table, the rug, or the whole room. */
+function visit(id) {
+  const q = PLACES.find((f) => f.id === id), pts = [];
+  for (const i of [-1, 1]) for (const j of [-1, 1]) for (const h of id === 'room' ? [0, 17] : [q.top]) pts.push([q.x + i * q.hx, h, q.z + j * q.hz]);
+  rig.aim(framePoints(pts, { ...lens(), pitch: id === 'room' ? 0.62 : 0.85, yaws: id === 'room' ? [0.45, 0, -0.35] : [0.3, 0, -0.3, Math.PI / 2 - 0.2], margin: 1.02 }));
+}
+function showPiece(p) {
+  const mine = built.dominoes.filter((d) => d.piece === p.id);
+  const v = framePoints(outline(mine, built.balls.filter((q) => q.piece === p.id)), { ...lens(), yaws: [rig.goal.yaw], pitch: rig.goal.pitch, margin: 1.3 });
+  rig.aim(rig.goal.distance > v.distance ? { x: v.x, y: v.y, z: v.z } : v);
+}
+/** Views that show each picture whole and the right way up. */
+function pictureFrames() {
+  return new Map(layout().pieces.filter((p) => p.type === 'field').map((p) => {
+    const w = (p.cols * FIELD.step) / 2, d = (p.rows * FIELD.lane) / 2;
+    const pts = [[-d, -w], [d, -w], [d, w + 1], [-d, w + 1]].map(([a, b]) => { const [x, z] = rotate(a, b, p.rot); return [p.x + x, groundAt(p.x, p.z), p.z + z]; });
+    return [p.id, framePoints(pts, { ...lens(), yaws: [p.rot + (p.flip ? Math.PI / 2 : -Math.PI / 2)], pitch: 1.05 })];
+  }));
+}
+
+// ————— Play
+
+async function topple(only) {
+  if (physics || rising || loading || !built.dominoes.length) return;
+  clacks.unlock();
+  hud.close();
+  const first = typeof only === 'object' && only?.index >= 0 ? [only] : P.starters(layout().pieces).map((p) => ({ index: built.first.get(p.id), dir: 1 })).filter((s) => s.index !== undefined);
+  loading = true; refresh();
+  let run = null;
+  // Physics is the big download, so the first run may have to wait for it.
+  try { run = await startRun(built, first.map((s) => ({ i: s.index, dir: s.dir }))); } catch { hud.say('Physics didn’t load. Check your connection and try again'); }
+  loading = false;
+  if (!run || physics) { refresh(); return; }
+  select(null);
+  physics = run;
+  finished = false; clacks.restart();
+  const d = built.dominoes[first[0]?.index ?? 0];
+  director.reset({ x: d.x, y: d.y, z: d.z, yaw: d.yaw, s: d.s });
+  topple.frames = pictureFrames();
+  learned = true; savePrefs(); refresh();
+}
+
+function reset() {
+  if (!physics) return;
+  const { now, start, n, total } = physics, ids = [];
+  for (let i = 0; i < total; i++) for (let k = i * 7; k < i * 7 + 7; k++) if (Math.abs(now[k] - start[k]) > 1e-3) { ids.push(i); break; }
+  rising = { now, start, n, ids, poses: new Float32Array(ids.length * 8), t: 0 };
+  physics.dispose();
+  physics = null;
+  clacks.hush();
+  rolled.clear();
+  rig.aim(fitView());
+  refresh();
+}
+function leavePlay() { clacks.hush(); physics?.dispose(); physics = null; rising = null; }
+
+/** Eases every moved body back to where it stood. */
+function rise(u) {
+  const { now, start, ids, poses, n } = rising;
+  ids.forEach((i, at) => {
+    const k = i * 7, o = at * 8;
+    let dot = 0, size = 0;
+    for (let j = 3; j < 7; j++) dot += now[k + j] * start[k + j];
+    poses[o] = i;
+    for (let j = 0; j < 7; j++) {
+      const a = now[k + j] * (j > 2 && dot < 0 ? -1 : 1);
+      poses[o + 1 + j] = a + (start[k + j] - a) * u;
+      if (j > 2) size += poses[o + 1 + j] ** 2;
+    }
+    size = Math.sqrt(size) || 1;
+    for (let j = 4; j < 8; j++) poses[o + j] /= size;
+  });
+  stage.pose(poses, n, built.dominoes, built.balls);
+}
+
+/** Finds the fastest ball in a slice, for its rumble. */
+const rolled = new Map();
+function rolling({ poses, time }, eye) {
+  if (!built.balls.length) return;
+  let best = 0, at = null;
+  for (let k = 0; k < poses.length; k += 8) {
+    const i = poses[k];
+    if (i < physics.n) continue;
+    const [x, y, z] = poses.subarray(k + 1, k + 4), was = rolled.get(i);
+    rolled.set(i, { x, y, z, time });
+    const fast = was && time > was.time ? Math.hypot(x - was.x, z - was.z) / (time - was.time) : 0;
+    if (fast > best && y - built.balls[i - physics.n].r - groundAt(x, z) < 0.2) { best = fast; at = { x, y, z }; }
+  }
+  clacks.roll(best, at, { eye, yaw: rig.view.yaw });
+}
+
+function advance(dt) {
+  if (!finished) physics.advance(dt * speed);
+  const fell = [], camera = rig.eye;
+  for (const slice of physics.take()) {
+    for (let k = 0; k < slice.falls.length; k += 5) { const [i, x, y, z, s] = slice.falls.subarray(k, k + 5); fell.push({ i, x, y, z, s }); }
+    stage.pose(slice.poses, physics.n, built.dominoes, built.balls);
+    clacks.hear(slice.knocks, built, { eye: camera, yaw: rig.view.yaw, speed });
+    rolling(slice, camera);
+  }
+  if (fell.length) topple.last = built.dominoes[fell[fell.length - 1].i].piece;
+
+  const done = physics.settled && physics.count > 0;
+  if (done && !finished) {
+    finished = true;
+    // End on the picture if that's how it ended, otherwise on the whole table.
+    const frame = topple.frames.get(topple.last);
+    if (view !== 'free') rig.aim(frame ?? fitView());
+    topple.hold = Boolean(frame);
+  }
+  if (view !== 'free') {
+    if (finished) { if (!calm && !topple.hold) rig.orbit(dt * 0.07, 0); } else {
+      const narrow = stage.camera.aspect < 1 ? 1.12 : 1;
+      const said = director.update(dt, fell.map((e) => ({ ...e, piece: built.dominoes[e.i].piece })), { shots: layout().shots, mode: view, frames: topple.frames, narrow });
+      if (said) { if (said.cut && far(rig.view, said.view)) rig.cut(said.view); else rig.aim(said.view); }
+    }
+  }
+  const n = physics.n.toLocaleString('en');
+  hud.tally(finished ? (physics.count === physics.n ? `All ${n} down in ${physics.time.toFixed(1)} s` : `${physics.count.toLocaleString('en')} of ${n} down. Tap a standing one to push it`) : `${physics.count.toLocaleString('en')} / ${n}`);
+}
+/** Nearby views glide into each other; distant ones cut, like in a film. */
+function far(a, b) {
+  const [ax, ay, az] = eyeOf(a), [bx, by, bz] = eyeOf(b);
+  return Math.hypot(ax - bx, ay - by, az - bz) > 7 || Math.abs(Math.atan2(Math.sin(a.yaw - b.yaw), Math.cos(a.yaw - b.yaw))) > 0.7;
+}
+
+// ————— Hands on the table
+
+listen(hud.surface, {
+  down(x, y) {
+    if (hud.opened) hud.close();
+    if (physics || rising) return false;
+    if (tool === 'draw') {
+      const g = stage.surface(x, y);
+      if (!g) return false;
+      stroke = [snapStart(g)];
+      return true;
+    }
+    const i = pickAny(x, y);
+    if (!i) return false;
+    const g = stage.surface(x, y) ?? { x: 0, z: 0 };
+    grab = { id: i, from: g, piece: pieceOf(i), moved: false };
+    return true;
+  },
+  move(x, y) {
+    const g = stage.surface(x, y);
+    if (!g) return;
+    if (stroke) {
+      const p = [clampX(g.x), clampZ(g.z)], last = stroke[stroke.length - 1];
+      if (Math.hypot(p[0] - last[0], p[1] - last[1]) < 0.14) return;
+      stroke.push(p);
+      const part = { dominoes: [], boxes: [] };
+      for (const piece of copies(stroke)) { const one = addPiece(built, piece, { commit: false }); part.dominoes.push(...one.dominoes); part.boxes.push(...one.boxes); }
+      if (part.dominoes.length > (stroke.count ?? 0)) clacks.place(FINISHES.findIndex((f) => f.id === style.finish));
+      stroke.count = part.dominoes.length;
+      stage.ghost(part);
+    } else if (grab) {
+      if (!grab.moved) { grab.moved = true; select(grab.id); }
+      grab.next = P.movePiece(grab.piece, g.x - grab.from.x, g.z - grab.from.z);
+      stage.ghost(addPiece(grab.rest ??= expandLayout(layout().pieces.filter((p) => p.id !== grab.id)), grab.next, { commit: false }));
+    }
+  },
+  up(moved) {
+    if (stroke) {
+      const pts = stroke;
+      stroke = null;
+      stage.ghost(null);
+      if (moved && pts.length > 2) {
+        const before = built.skipped;
+        change({ pieces: [...layout().pieces, ...copies(pts)] });
+        const left = built.skipped - before;
+        if (built.dominoes.length >= LIMITS.dominoes) hud.say(`That’s the limit: ${LIMITS.dominoes.toLocaleString('en')} dominoes`);
+        else if (left > 0) hud.say(`${left} ${left === 1 ? 'domino' : 'dominoes'} didn’t fit, so there may be a gap`);
+      }
+    }
+    if (grab?.next) { stage.ghost(null); const { id, next } = grab; change({ pieces: layout().pieces.map((p) => (p.id === id ? next : p)) }); }
+    grab = null;
+  },
+  cancel() { stroke = null; grab = null; stage.ghost(null); },
+  tap(x, y) {
+    clacks.unlock();
+    if (rising) return;
+    const now = performance.now(), again = now - lastTap.at < 330 && Math.hypot(x - lastTap.x, y - lastTap.y) < 30;
+    lastTap = { at: again ? 0 : now, x, y };
+    if (again) { const g = stage.surface(x, y); if (g) goNear(g); return; }
+    if (physics) {
+      const i = stage.pick(x, y, built.dominoes, physics.now);
+      if (i >= 0 && !physics.toppled[i]) { physics.push(i, facing(i)); finished = false; }
+      return;
+    }
+    if (tool === 'move') select(pickAny(x, y));
+  },
+  orbit(yaw, pitch) { takeOver(); rig.orbit(yaw, pitch); },
+  slide(x0, y0, x1, y1) {
+    takeOver();
+    const h = rig.goal.y, a = stage.ground(x0, y0, h), b = stage.ground(x1, y1, h);
+    if (!a || !b) return;
+    const cap = rig.goal.distance * 0.25;
+    rig.pan(clamp(a.x - b.x, -cap, cap), clamp(a.z - b.z, -cap, cap));
+  },
+  zoom(k, x, y) { takeOver(); rig.zoom(k, stage.ground(x, y, rig.goal.y)); },
+});
+
+let lastTap = { at: 0, x: 0, y: 0 };
+/** Double tap: closer to that spot, or back out to the whole surface when already close. */
+function goNear(g) {
+  takeOver();
+  const f = furnitureAt(g.x, g.z);
+  if (rig.goal.distance > 45 || Math.abs(rig.goal.y - g.y) > 1) rig.aim({ x: g.x, y: g.y, z: g.z, distance: f ? Math.max(18, f.hx * 1.5) : 26 });
+  else if (rig.goal.distance > 14) rig.aim({ x: g.x, y: g.y, z: g.z, distance: 9 });
+  else visit(f?.id ?? 'floor');
+}
+
+/** Touching the camera during play means the player wants to steer it. */
+function takeOver() { if (physics && view !== 'free') { view = 'free'; refresh(); } }
+
+/** The stroke as pieces: itself, or turned around the middle of whatever it was started on. */
+function copies(pts) {
+  const at = furnitureAt(pts[0][0], pts[0][1]) ?? RUG;
+  return P.repeatAround(P.makePath(pts, style), repeat, at.x, at.z);
+}
+
+/** @returns {string | null} id of the piece under a screen point */
+function pickAny(x, y) {
+  const i = stage.pick(x, y, built.dominoes);
+  if (i >= 0) return built.dominoes[i].piece;
+  const ball = built.balls.find((b) => { const at = stage.toScreen(b.x, b.y, b.z); return Math.hypot(at.x - x, at.y - y) < 30; });
+  return ball?.piece ?? null;
+}
+
+/** Push away from the viewer. */
+function facing(i) {
+  const d = built.dominoes[i], [ex, , ez] = rig.eye;
+  return Math.sin(d.yaw) * (d.x - ex) + Math.cos(d.yaw) * (d.z - ez) >= 0 ? 1 : -1;
+}
+
+/** Starting next to the end of a line carries on from it. */
+function snapStart(g) {
+  for (const p of layout().pieces) {
+    if (p.type !== 'path') continue;
+    const mine = built.dominoes.filter((d) => d.piece === p.id), end = mine[mine.length - 1];
+    if (!end || Math.abs(end.y - g.y) > 0.2 || Math.hypot(end.x - g.x, end.z - g.z) > Math.max(1, end.s)) continue;
+    const reach = (p.spacing * (end.s + style.size)) / 2;
+    return [end.x + Math.sin(end.yaw) * reach, end.z + Math.cos(end.yaw) * reach];
+  }
+  return [clampX(g.x), clampZ(g.z)];
+}
+
+document.addEventListener('visibilitychange', () => { if (document.hidden) clacks.pause(); else clacks.wake(); });
+addEventListener('pointerdown', () => clacks.wake(), { capture: true });
+
+addEventListener('keydown', (e) => {
+  if (e.target.matches?.('input[type=text]') || e.altKey) return;
+  const command = e.metaKey || e.ctrlKey, key = e.key.toLowerCase();
+  if (command && key === 'z') { e.preventDefault(); step(e.shiftKey ? redo : undo); return; }
+  if (command && key === 'y') { e.preventDefault(); step(redo); return; }
+  if (command) return;
+  if (e.key === 'Escape') { if (hud.opened) hud.close(); else if (physics) reset(); else select(null); return; }
+  if (e.target !== document.body && e.target !== hud.surface) return;
+  const orbit = { ArrowLeft: [-0.12, 0], ArrowRight: [0.12, 0], ArrowUp: [0, 0.08], ArrowDown: [0, -0.08] }[e.key];
+  if (orbit) { e.preventDefault(); takeOver(); rig.orbit(...orbit); } else if (e.key === ' ') { e.preventDefault(); if (!e.repeat) (physics ? reset : topple)(); }
+  else if (e.key === '+' || e.key === '=') { takeOver(); rig.zoom(0.88); } else if (e.key === '-') { takeOver(); rig.zoom(1.14); }
+  else if (physics) return;
+  else if (key === 'd') setTool('draw'); else if (key === 'v' || key === 'm') setTool('move'); else if (key === 'f') rig.aim(fitView());
+  else if (e.key === 'Delete' || e.key === 'Backspace') remove(); else if (key === 'q') edit((p) => P.turnPiece(p, -Math.PI / 12)); else if (key === 'e') edit((p) => P.turnPiece(p, Math.PI / 12));
+});
+
+// ————— Screen
+
+function savePrefs() { store.savePrefs({ view, sound, learned, quality, stats }); }
+
+function refresh() {
+  const now = layout(), playing = Boolean(physics);
+  let hint = '';
+  if (!playing) {
+    if (!now.pieces.length) hint = tool === 'draw' ? 'Drag a finger across the floor or a table' : 'Tap Draw, then drag across the floor or a table';
+    else if (!learned) hint = 'Tap Topple';
+    else if (tool === 'draw') hint = 'Drag to draw. Two fingers move the camera';
+  }
+  hud.update({
+    playing, count: built.dominoes.length, canUndo: !playing && history.past.length > 0, canRedo: !playing && history.future.length > 0,
+    tool, loading, view, speed, sound, theme: themeNow(), quality, stats, repeat, style, shots: now.shots.length, hint,
+    selected: pieceOf(selected), selectedStarts: P.starters(now.pieces).some((p) => p.id === selected),
+  });
+}
+
+/** Starts at a level this kind of device should manage, then moves with the frames it really gets. */
+const LEVELS = ['low', 'medium', 'high'];
+const coarse = matchMedia('(pointer: coarse)').matches;
+const firstLevel = () => (coarse ? 'medium' : 'high');
+let last = 0, sharp = 1, lateFrames = 0;
+function setLevel(next) {
+  level = next;
+  stage.setQuality(level);
+  sharp = Math.min(devicePixelRatio || 1, stage.sharp);
+  lateFrames = 0;
+  fitScreen();
+}
+function pace(dt) {
+  if (dt > 0.2 || document.hidden) return;
+  lateFrames = dt > 0.024 ? lateFrames + 1 : Math.max(0, lateFrames - 0.4);
+  if (quality !== 'auto' || lateFrames < 50) return;
+  lateFrames = 0;
+  const at = LEVELS.indexOf(level);
+  if (at > 0) setLevel(LEVELS[at - 1]);
+  else if (sharp > 1) { sharp = Math.max(1, sharp - 0.25); fitScreen(); }
+}
+function fitScreen() {
+  const was = stage.camera.aspect;
+  stage.resize(root.clientWidth, root.clientHeight, sharp);
+  // Turned the phone: frame the build again for the new shape.
+  if (last && was < 1 !== stage.camera.aspect < 1 && !physics) rig.aim(fitView());
+  if (physics) topple.frames = pictureFrames();
+}
+new ResizeObserver(fitScreen).observe(root);
+
+function frame(t) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(0.25, (t - last) / 1000 || 0.016);
+  last = t;
+  if (physics) advance(dt);
+  else if (rising) {
+    rising.t = Math.min(1, rising.t + dt / 0.65);
+    const u = rising.t < 0.5 ? 4 * rising.t ** 3 : 1 - (-2 * rising.t + 2) ** 3 / 2;
+    rise(u);
+    if (rising.t === 1) { rising = null; showBuilt(); }
+  }
+  const starts = physics || rising ? [] : P.starters(layout().pieces).map((p) => built.dominoes[built.first.get(p.id)]).filter(Boolean);
+  stage.markStart(starts, calm ? 0 : t / 1000);
+  stage.showMarks(!physics);
+  rig.update(dt, physics && view !== 'free' ? CAMERA.halfLife.follow : stroke || grab ? CAMERA.halfLife.build : 0.09);
+  stage.render(rig);
+  pace(dt);
+  if (stats) count(dt);
+}
+
+/** The numbers a playtester can read out: averaged over half a second. */
+let frames = 0, spent = 0, worst = 0;
+function count(dt) {
+  frames++; spent += dt; worst = Math.max(worst, dt);
+  if (spent < 0.5) return;
+  const run = physics ? `\n${physics.awake} moving · physics ${physics.ms.toFixed(1)} ms${physics.coarse ? ' (big steps)' : ''}` : '';
+  hud.stats(`${Math.round(frames / spent)} fps · slowest ${Math.round(worst * 1000)} ms\n${built.dominoes.length.toLocaleString('en')} dominoes · ${level} · ${sharp}×${run}`);
+  frames = spent = worst = 0;
+}
+
+async function begin() {
+  setLevel(quality === 'auto' ? firstLevel() : quality);
+  const linked = location.hash.startsWith('#b=') ? await decodeLayout(location.hash.slice(3)) : null;
+  const mine = cleanLayout(store.loadCurrent());
+  if (linked?.pieces.length) {
+    history = startHistory(linked);
+    if (mine?.pieces.length) keepOld = { name: 'Before the shared build', count: expandLayout(mine.pieces).dominoes.length, at: Date.now(), layout: packLayout(mine) };
+    window.history.replaceState(null, '', location.pathname + location.search);
+  } else history = startHistory(mine?.pieces.length ? mine : { pieces: PRESETS[0].make(), shots: [], theme: '' });
+  rebuild();
+  hud.builds(store.loadBuilds());
+  refresh();
+  rig.cut(fitView());
+  if (location.hash.startsWith('#b=')) hud.say('That link is damaged, so here’s a build to play with');
+  else if (linked) hud.say('Someone built this for you. Tap Topple');
+  requestAnimationFrame(frame);
+  (window.requestIdleCallback ?? ((f) => setTimeout(f, 300)))(() => loadPhysics().catch(() => {}));
+}
+begin();
+
+// For tests and tinkering in the console.
+window.clack = { get state() { return { count: built.dominoes.length, down: physics?.count ?? 0, awake: physics?.awake ?? 0, playing: Boolean(physics), finished, time: physics?.time ?? 0, view, pieces: layout().pieces.length, selected, rig: rig.view, sharp, level, bodies: physics?.bodies ?? 0, ms: physics?.ms ?? 0 }; }, stage, look: (v) => rig.cut(v), get physics() { return physics; } };

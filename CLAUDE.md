@@ -1,6 +1,6 @@
 # panipuri-minigames — Agent Guide
 
-A collection of small, self-contained browser minigames built with **vanilla HTML, CSS and JavaScript** (native ES modules, no dependencies, no build step).
+A collection of small, self-contained browser minigames built with **vanilla HTML, CSS and JavaScript** (native ES modules, no dependencies, no build step; Clack alone vendors two libraries, D-041).
 
 | Game | Folder | Status |
 |------|--------|--------|
@@ -12,6 +12,7 @@ A collection of small, self-contained browser minigames built with **vanilla HTM
 | Orbit — gravity sandbox (toy) | `games/orbit/` | v0.1 shipped |
 | Phase — musical motion (toy) | `games/phase/` | in review |
 | LoopSketch — Fourier drawing (toy) | `games/loop-sketch/` | in review |
+| Clack — 3D domino room (toy) | `games/clack/` | v0.1 early version live; big builds next |
 
 ## Who reads what
 

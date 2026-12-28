@@ -143,6 +143,12 @@ a.game-tile:hover {
     linear-gradient(145deg, #162e50, #081221);
 }
 
+.game-tile__art--clack {
+  background:
+    linear-gradient(100deg, transparent 0 12%, #e8432f 12% 15%, transparent 15% 25%, #f59a23 25% 28%, transparent 28% 38%, #f7cf3d 38% 41%, transparent 41% 51%, #35b574 51% 54%, transparent 54% 64%, #19a7b8 64% 67%, transparent 67% 77%, #2f6fe4 77% 80%, transparent 80%) 0 62% / 100% 46% no-repeat,
+    linear-gradient(#e9d9c0 0 58%, #a87548 58% 100%);
+}
+
 .hub__how {
   margin-top: 48px;
   color: var(--muted);
