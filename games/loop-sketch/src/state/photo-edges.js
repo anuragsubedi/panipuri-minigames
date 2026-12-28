@@ -120,7 +120,7 @@ function hysteresis(peaks, offsets, w, smoothing) {
   return { mask, strong };
 }
 
-function polylines(mask, peaks, offsets, strong, w, h, smoothing) {
+function polylines(mask, peaks, offsets, strong, w, h, smoothing, limit = MAX_STROKES, detail = false) {
   const links = new Uint8Array(mask.length);
   const endpoints = [];
   for (let i = 0; i < mask.length; i++) {
@@ -137,7 +137,7 @@ function polylines(mask, peaks, offsets, strong, w, h, smoothing) {
   }
 
   const strokes = [];
-  const minimum = Math.max(8, Math.max(w, h) * (0.022 + smoothing * 0.01));
+  const minimum = Math.max(8, Math.max(w, h) * (detail ? 0.012 : 0.022 + smoothing * 0.01));
   function walk(start) {
     let i = start,
       heading = -1,
@@ -158,7 +158,7 @@ function polylines(mask, peaks, offsets, strong, w, h, smoothing) {
       }
       links[i] &= ~(1 << next);
       i += offsets[next];
-      links[i] &= ~(1 << ((next + 4) % 8));
+      links[i] &= ~(1 << (next + 4) % 8);
       length += next % 2 ? Math.SQRT2 : 1;
       strength += Math.min(3, peaks[i] / strong);
       heading = next;
@@ -167,7 +167,7 @@ function polylines(mask, peaks, offsets, strong, w, h, smoothing) {
     }
     if (length >= minimum) {
       const closed = i === start;
-      const line = simplify(points, 0.58 + 0.22 * smoothing, closed);
+      const line = simplify(points, detail ? 0.36 : 0.58 + 0.22 * smoothing, closed);
       if (line.length >= (closed ? 3 : 2)) {
         strokes.push({
           points: line,
@@ -181,7 +181,7 @@ function polylines(mask, peaks, offsets, strong, w, h, smoothing) {
   // Closed loops and any remaining branches have no free endpoint.
   for (let i = 0; i < links.length; i++) while (links[i]) walk(i);
   strokes.sort((a, b) => b.score - a.score);
-  return { strokes: strokes.slice(0, MAX_STROKES), busy: strokes.length > MAX_STROKES };
+  return { strokes: strokes.slice(0, limit), busy: strokes.length > limit };
 }
 
 /** Trace long, high-confidence photo edges as open or closed pen strokes. */
@@ -191,4 +191,16 @@ export function photoEdges(gray, w, h, smoothing = 2) {
   const peaks = nonMaximum(smoothed, w, h);
   const { mask, strong } = hysteresis(peaks, offsets, w, smoothing);
   return polylines(mask, peaks, offsets, strong, w, h, smoothing);
+}
+
+/** Prepare a fine contour pass and reuse its gradients for any local detail pass. */
+export function fineContours(gray, w, h, s) {
+  const offsets = directions.map(([x, y]) => x + w * y);
+  const peaks = nonMaximum(blur(gray, w, h, 0.64 + 0.12 * s), w, h);
+  return (inside, limit) => {
+    const { mask, strong } = hysteresis(peaks, offsets, w, inside ? 0 : s);
+    if (inside)
+      for (let i = 0; i < mask.length; i++) if (mask[i] && !inside([i % w, Math.floor(i / w)])) mask[i] = 0;
+    return polylines(mask, peaks, offsets, strong, w, h, 0, limit, !!inside);
+  };
 }

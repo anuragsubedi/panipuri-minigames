@@ -312,3 +312,7 @@ Rules:
 
 - `games/phase/src/` — `config.js` defines scene routes and defaults. `main.js` coordinates projection, drawing, pointer input and playback. `state/physics.js` integrates the double pendulum and records note crossings. `sound.js` synthesizes impact buffers. `ui/sphere.js` renders cached bead textures.
 - `games/loop-sketch/src/` — `source.js` decodes local files or samples the focus path in `games/pin-drop/data/maps/nepal.json`. `state/photo-edges.js` applies Gaussian smoothing, local Canny thresholds and edge linking to produce open or closed strokes. `state/trace.js` extracts filled silhouettes. Both share polyline simplification. `state/fourier.js` handles resampling, FFT, reconstruction and per-stroke clocks. `main.js` binds controls and passes the selected strokes to `ui/draw.js`. Source and trace settings repeat analysis. `state/circles.js` maps the coarse slider onto the exact count, which changes reconstruction.
+
+### LoopSketch illustration
+
+The module worker in `games/loop-sketch/src/illustration-worker.js` receives bounded grayscale pixels. `state/face.js` evaluates the converted frontal-face classifier in `state/cascade.js` (source and Intel license embedded). `state/illustration.js` reuses fine gradients from `state/photo-edges.js` for long contours and optional shorter face strokes. The worker returns only paths and a temporary box. No photo data leaves the device.

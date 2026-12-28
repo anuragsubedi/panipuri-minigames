@@ -122,3 +122,7 @@ Open repo-wide questions (user's call):
 ### 2026-12-28 — LoopSketch circle controls and photo tracing
 
 - Added exact circle entry, single-step buttons, ×2 and ÷2, and a coarse slider with room for low counts. Image changes retain the exact count. Photo edges and Silhouette remain available.
+
+### LoopSketch · Illustration
+
+Added optional Illustration for local photos, retaining Photo edges, Silhouette and circle controls. Tested eight public fixtures in phone-width Chromium, including worker failure and cancellation checks. Small distant subjects, busy backgrounds and non-frontal faces remain difficult. Physical iOS timing remains unverified.

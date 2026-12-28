@@ -286,3 +286,7 @@ Append-only. Each entry: context, decision, why, consequences. Supersede rather 
 
 - **Date** 2026-12-28
 - Keep one exact circle count through source changes. The slider allocates individual stops to 1–16 and uses geometric spacing above 16. The number field and single-step buttons reach every integer. Doubling and halving clamp to the sample range, with odd halves rounded up.
+
+## D-039 · Optional local Illustration mode
+
+Keep Photo edges as the fast default and preserve the exact circle count. For Illustration, detect one frontal face on-device and reserve up to 37% of the strokes for shorter marks there. Reusing continuous edges retained cup rims better than tracing posterized bands. The worker and compact Intel-licensed OpenCV cascade load only on request. Switching modes terminates the worker. Failure restores Photo edges.

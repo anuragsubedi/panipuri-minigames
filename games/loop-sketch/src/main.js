@@ -65,9 +65,50 @@ function load(outlines, message) {
   reconstruct();
   refresh();
 }
+let job;
+function cancelIllustration() {
+  job?.terminate();
+  job = null;
+}
 function clean() {
+  cancelIllustration();
   const { gray, w, h } = photo;
   const smoothing = +$('smooth').value;
+  const mode = $('trace-mode').value;
+
+  if (mode === 'illustration') {
+    $('status').textContent = 'Drawing on this device… Switch modes to cancel.';
+    playing = false;
+    refresh();
+    const fallback = () => {
+      cancelIllustration();
+      $('trace-mode').value = 'edges';
+      clean();
+      $('status').textContent = 'Illustration unavailable. Showing Photo edges.';
+    };
+    try {
+      const worker = new Worker(new URL('./illustration-worker.js', import.meta.url), { type: 'module' });
+      job = worker;
+      worker.onerror = () => {
+        if (job === worker) fallback();
+      };
+      worker.onmessage = ({ data }) => {
+        if (job !== worker) return;
+        cancelIllustration();
+        photo.box = data.box;
+        load(
+          data.result.strokes,
+          data.result.strokes.length
+            ? 'Illustration follows fine contours and frontal faces. Try 64 circles for detail.'
+            : 'No clear contours. Try Photo edges or a sharper image.',
+        );
+      };
+      worker.postMessage({ gray, w, h, smoothing, box: photo.box });
+    } catch {
+      fallback();
+    }
+    return;
+  }
   const silhouette = $('trace-mode').value === 'silhouette';
   const result = silhouette ? trace(gray, w, h, smoothing) : photoEdges(gray, w, h, smoothing);
   const strokes = silhouette ? result.paths.map((points) => ({ points, closed: true })) : result.strokes;
@@ -81,6 +122,7 @@ function clean() {
   );
 }
 async function source(file) {
+  cancelIllustration();
   const id = ++request;
   $('status').textContent = file ? 'Tracing on this device…' : 'Loading Nepal…';
   try {
