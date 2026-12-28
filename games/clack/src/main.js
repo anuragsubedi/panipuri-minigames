@@ -62,7 +62,13 @@ const hud = createHud(root, {
   forget(i) { store.saveBuilds(store.loadBuilds().filter((_, k) => k !== i)); hud.builds(store.loadBuilds()); },
   share, clear() { if (layout().pieces.length) { change({ pieces: [], shots: [] }); hud.say('Cleared. Undo brings it back'); } },
 });
-const stage = createStage(hud.surface);
+let stage;
+try { stage = createStage(hud.surface); } catch (e) {
+  // No 3D graphics here, e.g. switched off in the browser's settings. Say so instead of showing an empty page.
+  root.dataset.mode = 'none';
+  hud.say('This browser can’t show 3D graphics (WebGL). Try another browser or device.', 1e9);
+  throw e;
+}
 const rig = createRig({ x: 0, y: 0, z: 0, yaw: 0.6, pitch: 0.7, distance: 24 });
 const director = createDirector();
 const clacks = createSound();

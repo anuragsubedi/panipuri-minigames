@@ -678,3 +678,5 @@ body {
   pointer-events: none;
 }
 .stats[hidden] { display: none; }
+
+.app[data-mode='none'] > :not(.toast) { display: none; }
