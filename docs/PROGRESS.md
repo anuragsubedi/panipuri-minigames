@@ -11,7 +11,7 @@
 - **How it works** pages for all eight apps (`games/<name>/how.html`, D-031).
 - **Phase** — check touch interaction and sound on a phone (D-036).
 - **LoopSketch** — exact touch controls alongside Photo edges, Silhouette and Nepal (D-037, D-038). Physical phone camera capture still needs a check.
-- **Clack v0.4.1** — 3D domino room, live for playtesting (D-041 to D-049). **Parked by the user on 2026-12-29.** Next for it: the tutorial, `docs/specs/games/clack-tutorial.md` (spec only). Tested in headless Chromium and Node only: sound by ear, touch feel, heat and frame rate on a real iPhone or iPad are open.
+- **Clack v0.4.1** — 3D domino room, live for playtesting (D-041 to D-049). **Parked by the user on 2026-12-29.** Next for it: the tutorial, `docs/specs/games/clack-tutorial.md` (confirmed, not built). Tested in headless Chromium and Node only: sound by ear, touch feel, heat and frame rate on a real iPhone or iPad are open.
 - 241 tests passing (`npm test`).
 - `README.md` + `start.command` for non-technical players.
 - **Live site:** https://anuragsubedi.github.io/panipuri-minigames/. GitHub Pages serves the **`live`** branch (release branch, D-025); every push publishes.

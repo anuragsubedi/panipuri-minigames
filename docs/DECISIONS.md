@@ -377,4 +377,4 @@ Keep branch Pages and .nojekyll (D-025). Static responses have no reliable Git r
 - **Date** 2026-12-29
 - User's decision. A new player would be lost in the empty sandbox, so the next thing built for Clack is a set of stages that teach it. Each stage is a broken run to fix.
 - It opens on first launch with a Skip button, and never locks the sandbox. Forcing it was considered and dropped.
-- Stages, checks and open questions: `docs/specs/games/clack-tutorial.md`.
+- The user confirmed all eight stages on 2026-12-29. Checks and open questions: `docs/specs/games/clack-tutorial.md`.

@@ -47,7 +47,7 @@ Each idea is scored 1–5 on three axes (feasibility means feasible as vanilla J
 
 **Unranked proposal:** [**Light Speed Roads**](games/light-speed-roads.md) (toy; country road networks lighting up at a configurable speed; Nepal pilot, then US, India, China). Added 2026-10-28, not yet scored or approved. It needs the critique in its §15 and a `D-0xx` residency decision before any build, and it proposes a Roads view for Nepal Atlas.
 
-**Unranked, built:** [**Clack**](games/clack.md) (toy; 3D domino room; v0.4.1 live 2026-12-29, now parked). Next for it: the [**tutorial**](games/clack-tutorial.md), spec only.
+**Unranked, built:** [**Clack**](games/clack.md) (toy; 3D domino room; v0.4.1 live 2026-12-29, now parked). Next for it: the [**tutorial**](games/clack-tutorial.md), confirmed, not built.
 
 **Unranked proposal:** [**Loop Lab**](games/loop-lab.md) (toy; build toy-car tracks with loops, boosters and stunts). Asked for by the user as a later follow-up to Clack. Not approved to build.
 

@@ -1,8 +1,8 @@
 # Clack tutorial · fix the broken run
 
-> **Status: spec only, parked (2026-12-29).** The user wants this next for Clack, but later. Nothing is built. Confirm the open questions before starting.
+> **Status: confirmed by the user, parked (2026-12-29).** Eight stages. This comes first when Clack resumes. Nothing is built. Three questions at the end are still open: ask them before starting.
 >
-> Tags: **[user]** is their idea, **[agreed]** was suggested on a call and they said it makes sense, **[proposal]** is ours and not yet decided.
+> Tags: **[user]** is their idea, **[agreed]** was suggested on a call and they said it makes sense, **[proposal]** is ours and not decided one by one.
 
 ## Pitch
 
@@ -12,9 +12,9 @@ A short set of puzzles for someone who has never seen Clack. Each stage is a dom
 - It teaches before the sandbox, and it has to be fun on its own. **[user]**
 - Every stage is a broken run that you fix. The first is only a tap on Topple. **[agreed]**
 
-## Stages [proposal]
+## Stages [confirmed]
 
-Eight stages. Only the tools a stage needs are on screen, and each stage adds one.
+Eight stages, confirmed by the user on 2026-12-29. Only the tools a stage needs are on screen, and each stage adds one.
 
 | # | Name | What is wrong | New skill | Won when |
 |---|---|---|---|---|
@@ -118,10 +118,9 @@ One new key, `panipuri:clack:learn` = `{ v: 1, done: ['push', 'one-short'], next
 
 ## Open questions for the user
 
-1. Are these the right eight, or start with the five in the short version?
-2. Should a stage unlock the next, or are all open from the start? Suggested: unlock in order, since Skip already leaves.
-3. Is it part of Clack, or its own tile on the home page? The user mentioned "a separate tutorial game". Suggested: inside Clack.
-4. Do people who have already played see an invitation once, or only the Menu entry?
+1. Should a stage unlock the next, or are all open from the start? Suggested: unlock in order, since Skip already leaves.
+2. Is it part of Clack, or its own tile on the home page? The user mentioned "a separate tutorial game". Suggested: inside Clack.
+3. Do people who have already played see an invitation once, or only the Menu entry?
 
 ## Also parked for Clack
 
