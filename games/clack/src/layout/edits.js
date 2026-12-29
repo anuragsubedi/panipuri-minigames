@@ -5,6 +5,7 @@
 import { BRIDGE, BUILD, DOMINO, PATH } from '../config.js';
 import { clampX, clampZ, groundAt } from '../room.js';
 import { clamp, headingOf, round2 } from './math.js';
+import { addPiece } from './expand.js';
 import { roundCorners, simplify, smooth } from './path.js';
 import { makeOne, makePath } from './pieces.js';
 
@@ -171,11 +172,11 @@ export function looseEnds(pieces, built) {
   return ends;
 }
 
-export function nearestEnd(ends, x, z, { reach = BUILD.join, not = null } = {}) {
+export function nearestEnd(ends, x, z, reach = BUILD.join) {
   let best = null, near = reach;
   for (const e of ends) {
     const far = Math.hypot(e.x - x, e.z - z) / Math.max(1, e.s * 0.8);
-    if (e.piece !== not && far < near) { near = far; best = e; }
+    if (far < near) { near = far; best = e; }
   }
   return best;
 }
@@ -187,14 +188,18 @@ function leadFrom(pts, end, style) {
   const on = rest[Math.min(rest.length - 1, 5)], way = headingOf(on[0] - end.x, on[1] - end.z);
   const out = end.out ?? (Math.abs(turnOf(way, end.yaw)) <= Math.PI / 2 ? end.yaw : end.yaw + Math.PI);
   if (Math.abs(turnOf(way, out)) > 1.9) return pts;
-  const reach = (style.spacing * (end.s + style.size)) / 2, at = (d) => [end.x + Math.sin(out) * d, end.z + Math.cos(out) * d, end.h];
+  const reach = (style.spacing * (end.s + style.size)) / 2, at = (d) => { const x = end.x + Math.sin(out) * d, z = end.z + Math.cos(out) * d; return [x, z, Math.max(0, end.y - groundAt(x, z))]; };
   const firstOn = pts.indexOf(rest[0]);
   return [at(reach), at(reach + 0.55), ...pts.slice(firstOn)];
 }
 
-/** Joins a drawn or bent line to the loose ends under its own ends. @returns {{pts, join: number, met: object[]}} met: the ends it joins; join as in settleHeights */
-export function joinLine(pts, ends, style, not = null) {
-  const a = nearestEnd(ends, ...pts[0], { not }), z = pts[pts.length - 1], b = nearestEnd(ends.filter((e) => e !== a), z[0], z[1], { not });
+/**
+ * Joins a drawn or bent line to loose ends. `from` and `to` name them; left out, they are looked for
+ * under the line's own ends.
+ @returns {{pts, join: number, met: object[]}} met: the ends it joins; join as in settleHeights */
+export function joinLine(pts, ends, style, { from, to } = {}) {
+  const z = pts[pts.length - 1], a = from !== undefined ? from : nearestEnd(ends, pts[0][0], pts[0][1]);
+  const b = to !== undefined ? to : nearestEnd(ends.filter((e) => e !== a), z[0], z[1]);
   let line = pts;
   let join = 0;
   const met = [];
@@ -205,6 +210,49 @@ export function joinLine(pts, ends, style, not = null) {
 
 /** Sets the height of a new stroke, leaving joined ends at the height of what they join. */
 export const raise = (pts, height, join = 0) => (height || join ? pts.map((q) => [q[0], q[1], q[2] ?? height]) : pts);
+
+/**
+ * A line that ends in the air, say because it left a table and stopped too soon, gets a loop of
+ * stairs down to the floor. The same at its start, if it would begin in the air.
+ * @returns {{piece: object, high: boolean}} high: an end still hangs, because there was no room for the loop
+ */
+export function reachFloor(piece, built) {
+  let high = false;
+  for (const side of [2, 1]) {
+    if ((piece.join ?? 0) & side || piece.grow) continue;
+    const over = overhang(piece, built, side);
+    if (!over || over.by < 0.4) continue;
+    high = true;
+    const step = piece.spacing * piece.size, slope = (side === 2 ? BRIDGE.down : BRIDGE.up) * piece.size * Math.min(1, piece.spacing / 0.5) ** 1.6;
+    const length = (over.by / slope + 5) * step, line = side === 2 ? piece.pts : [...piece.pts].reverse();
+    search: for (const radius of [...BUILD.coil, Infinity]) for (const lead of radius === Infinity ? [0] : [0, 1.5, 4, 8]) for (const turn of [1, -1]) {
+      if (side === 1 && radius < 4) continue; // Climbing needs a gentler bend than coming down
+      const loop = coil(over.at, over.way, radius * piece.size, turn, length, lead);
+      if (loop.some(([x, z]) => clampX(x) !== x || clampZ(z) !== z || groundAt(x, z, 0.6) !== over.at.floor)) continue;
+      const pts = [...line, ...loop.map(([x, z]) => (over.want ? [x, z, over.want] : [x, z]))], next = { ...piece, pts: simplify(side === 2 ? pts : pts.reverse(), 0.03) };
+      const left = overhang(next, built, side);
+      if (left && left.by < 0.4 && !left.skipped) { piece = next; high = false; break search; }
+    }
+  }
+  return { piece, high };
+}
+function overhang(piece, built, side) {
+  const { dominoes: list, skipped } = addPiece(built, piece, { commit: false });
+  if (list.length < 3) return null;
+  const at = side === 2 ? list[list.length - 1] : list[0], from = side === 2 ? list[list.length - 2] : list[1];
+  const want = (side === 2 ? piece.pts[piece.pts.length - 1] : piece.pts[0])[2] ?? 0;
+  return { at, want, by: at.y - at.floor - want, way: headingOf(at.x - from.x, at.z - from.z), skipped };
+}
+/** Points that leave `at` heading `way`, straight for `lead` and then round a circle; an endless radius never turns. */
+function coil(at, way, radius, turn, length, lead) {
+  const n = Math.ceil(length / 0.6);
+  return Array.from({ length: n }, (_, i) => {
+    const far = ((i + 1) / n) * length;
+    if (far <= lead || radius === Infinity) return [at.x + Math.sin(way) * far, at.z + Math.cos(way) * far];
+    const a = (far - lead) / radius, on = lead + Math.sin(a) * radius, off = turn * (1 - Math.cos(a)) * radius;
+    return [at.x + Math.sin(way) * on + Math.cos(way) * off, at.z + Math.cos(way) * on - Math.sin(way) * off];
+  });
+}
 
 // ————— Bending
 
@@ -234,7 +282,7 @@ export function handlesOf(mine) {
 export function bend(p, mine, f, span, [dx, dz, dh = 0]) {
   const pts = dense(p, mine).map(([[x, z, h], at]) => {
     const u = Math.abs(at - f) / span, w = u < 1 ? 0.5 + 0.5 * Math.cos(Math.PI * u) : 0;
-    return [clampX(x + dx * w), clampZ(z + dz * w), clamp((h ?? 0) + dh * w, BUILD.height.min, BUILD.height.max)];
+    return [clampX(x + dx * w), clampZ(z + dz * w), clamp((h ?? 0) + dh * w, 0, Math.max(h ?? 0, BUILD.height.max))];
   });
   const { exact, ...rest } = p;
   return { ...rest, climb: 0, pts: simplify(pts, 0.03) };
@@ -242,7 +290,7 @@ export function bend(p, mine, f, span, [dx, dz, dh = 0]) {
 
 /** Raises or lowers a whole line or a single domino. */
 export function lift(p, mine, dh) {
-  const to = (h) => round2(clamp((h ?? 0) + dh, BUILD.height.min, BUILD.height.max));
+  const to = (h) => round2(clamp((h ?? 0) + dh, 0, Math.max(h ?? 0, BUILD.height.max)));
   if (p.type === 'one') return { ...p, up: to(p.up) };
   if (p.type !== 'path') return p;
   const pts = p.climb ? simplify(mine.map((d) => [d.x, d.z, heightOf(d)])) : p.pts;
@@ -264,6 +312,9 @@ export function fillGap(pieces, built, fell, stands) {
   const dx = b.x - a.x, dz = b.z - a.z, far = Math.hypot(dx, dz);
   if (far < 0.95 * Math.max(a.s, b.s) || far > BUILD.gap) return null;
   const way = headingOf(dx, dz), side = (d, to) => (Math.abs(turnOf(d.yaw, to)) <= Math.PI / 2 ? d.yaw : d.yaw + Math.PI);
+  // Too steep for stairs: a line there would only end in the air.
+  const steps = far / (PATH.spacing.default * Math.min(a.s, b.s)), rise = b.y - a.y;
+  if (rise > BRIDGE.up * steps || -rise > BRIDGE.down * steps) return null;
   const ya = side(a, way), yb = side(b, way), pull = Math.min(1.2, far / 3);
   const style = pieces.find((p) => p.id === a.piece), size = Math.min(a.s, PATH.size.max);
   const at = (d, yaw, r) => [d.x + Math.sin(yaw) * r, d.z + Math.cos(yaw) * r, heightOf(d)];

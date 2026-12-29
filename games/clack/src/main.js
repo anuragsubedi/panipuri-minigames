@@ -1,12 +1,12 @@
 /** Wires layout, physics, 3D view, sound and controls together. The only module that knows them all. */
-import { BUILD, CAMERA, FIELD, FINISHES, LIMITS, BALL, PATH, STACK, TOWER, TREE } from './config.js';
+import { BRIDGE, BUILD, CAMERA, FIELD, FINISHES, LIMITS, MARK, BALL, PATH, STACK, TOWER, TREE } from './config.js';
 import { createSound, SOUNDS } from './audio/sound.js';
 import { photoToCells } from './input/photo.js';
 import { MODES, TOOLS, dragDoes, tapDoes } from './input/modes.js';
 import { listen } from './input/pointer.js';
 import { cleanLayout, cleanShot, decodeLayout, encodeLayout, packLayout } from './layout/codec.js';
 import { addPiece, expandLayout, finishScene } from './layout/expand.js';
-import { bend, erase, fillGap, handlesOf, heightIn, joinLine, lift, looseEnds, placeOne, raise } from './layout/edits.js';
+import { bend, erase, fillGap, handlesOf, heightIn, joinLine, lift, looseEnds, placeOne, raise, reachFloor } from './layout/edits.js';
 import { amend, record, redo, startHistory, undo } from './layout/history.js';
 import { clamp, headingOf, rotate } from './layout/math.js';
 import { steady } from './layout/path.js';
@@ -14,6 +14,7 @@ import * as P from './layout/pieces.js';
 import { pushAt, pushes, stoppedAt, surprise } from './layout/start.js';
 import { PRESETS } from './layout/presets.js';
 import { loadPhysics, startRun } from './physics/client.js';
+import { createTrace } from './physics/trace.js';
 import { PLACES, ROOM, RUG, clampX, clampZ, furnitureAt, groundAt, landing } from './room.js';
 import * as store from './storage.js';
 import { fitPage } from './ui/fit-page.js';
@@ -41,7 +42,9 @@ let physics = null, loading = false, finished = false, rising = null, quality = 
 let repeat = 1, stats = prefs.stats === true || new URLSearchParams(location.search).has('stats');
 /** The domino last tapped in Sandbox, and the one where a chain stopped. */
 let tapped = -1, broke = -1;
-let stroke = null, grab = null, rub = null, grip = null, learned = Boolean(prefs.learned);
+let stroke = null, grab = null, rub = null, grip = null, dots = null, learned = Boolean(prefs.learned);
+/** The last Sandbox run: while it is under way, once it is over, and whether to show it. */
+let trace = null, echo = null, echoOn = true;
 const layout = () => (mode === 'view' && show ? show : history.now);
 
 const hud = createHud(root, {
@@ -52,13 +55,14 @@ const hud = createHud(root, {
     if (show) { const copyOf = show; show = null; mode = 'sandbox'; const had = history.now.pieces.length; load({ ...copyOf, pieces: copyOf.pieces.map((p) => ({ ...p })) }); hud.say(had ? 'Copied into your sandbox. Undo brings back what was there' : 'Copied into your sandbox. Change anything you like'); } else setMode('sandbox');
   },
   surprise() { change({ pieces: surprise(P, Math.random) }); rig.aim(fitView()); hud.say('Tap Topple, or tap a piece to change it'); },
-  turnView: (dx, dy) => turnView(dx, dy), topple, reset, undo: () => step(undo), redo: () => step(redo), fit: () => rig.aim(fitView()), visit,
+  turnView: (dx, dy) => turnView(dx, dy), topple, reset: () => reset(), undo: () => step(undo), redo: () => step(redo), fit: () => rig.aim(fitView()), visit,
   quality(v) { quality = v; savePrefs(); setLevel(v === 'auto' ? firstLevel() : v); refresh(); },
   repeat(v) { repeat = v; refresh(); }, stats(v) { stats = v; savePrefs(); refresh(); },
   view(v) { view = v; if (v === 'free') hud.say('Drag to slide, pinch to zoom, Turn to look around'); savePrefs(); refresh(); },
   speed(v) { speed = v; refresh(); },
   sound(v) { sound = clacks.mode = v; clacks.unlock(); savePrefs(); refresh(); },
   theme(v) { if (mode === 'view') { mood = v; showBuilt(); refresh(); } else { mood = null; change({ theme: v }); } },
+  echo() { echoOn = !echoOn; refresh(); },
   joins(v) { joins = v; savePrefs(); refresh(); },
   add, addWords: (text) => arm('words', () => P.makeWords(text, 0, 0, style.color.a)),
   async addPhoto(file) {
@@ -118,8 +122,11 @@ const isPicked = (d) => d.piece === selected;
 let lit = '';
 function showBuilt() {
   stage.show(built, selected ? isPicked : null);
+  showMarks();
   if (lit !== themeNow()) stage.setTheme(lit = themeNow());
 }
+
+const showMarks = (more = [], skip = null) => stage.dots([...built.marks.filter((d) => !skip?.has(d)).map((d) => (d.piece === selected ? { ...d, lit: true } : d)), ...more]);
 
 function change(part, { keep = false } = {}) {
   if (mode !== 'sandbox') return; // View changes nothing, whoever asks
@@ -197,6 +204,7 @@ function putShape(g) {
 }
 
 function add(kind, id) {
+  if (kind === 'mark') { setTool('mark'); return; }
   const make = {
     shape: () => P.makeShape(id, 0, 0, style),
     picture: () => P.makePicture(id, 0, 0),
@@ -211,13 +219,15 @@ function add(kind, id) {
 // ————— Tools
 
 function setTool(next) {
-  if (mode !== 'sandbox' || physics) return;
+  if (mode !== 'sandbox' || loading) return;
+  // Picking up a tool is reason enough to stand everything back up, right where the camera is.
+  if (physics || rising) { leavePlay(); rebuild(); }
   tool = next; armed = null; grip = null;
   hud.close();
   stage.ghost(null);
   select(null);
   // One domino at a time needs a closer look than a whole room gives.
-  if (next === 'place' && rig.goal.distance > 24) rig.aim({ distance: 15 });
+  if (next === 'place' && rig.goal.distance > 17) rig.aim({ distance: 14 });
 }
 
 /** Where a finger points, with the tabletop or floor raised to the height in use. */
@@ -253,15 +263,18 @@ function rubAt(x, y) {
   if (Math.hypot(x - rub.x, y - rub.y) < 5) return;
   Object.assign(rub, { x, y });
   const i = stage.pick(x, y, built.dominoes, undefined, 13, rub.gone);
+  const mark = i < 0 ? markAt(x, y, rub.marks) : null;
+  if (mark) { rub.marks.add(mark); showMarks([], rub.marks); return; }
   if (i >= 0) { rub.gone.add(i); stage.hide([i]); clacks.place(built.dominoes[i].m); return; }
   const ball = ballAt(x, y);
   if (ball) rub.balls.add(ball.piece);
 }
 function rubOut() {
-  const { gone, balls } = rub;
+  const { gone, balls, marks } = rub;
   rub = null;
-  if (!gone.size && !balls.size) return;
-  change({ pieces: erase(layout().pieces, built, gone).filter((p) => !balls.has(p.id)) });
+  if (!gone.size && !balls.size && !marks.size) return;
+  const dotted = new Set([...marks].map((d) => d.piece)), left = (p) => p.pts.filter((_, k) => ![...marks].some((d) => d.piece === p.id && d.k === k));
+  change({ pieces: erase(layout().pieces, built, gone).filter((p) => !balls.has(p.id)).flatMap((p) => { if (!dotted.has(p.id)) return [p]; const pts = left(p); return pts.length ? [{ ...p, pts }] : []; }) });
 }
 
 /** One step up or down: for the handle in hand, else the picked piece, else whatever comes next. */
@@ -310,7 +323,7 @@ function handle(k, phase, x, y) {
     let marks = [];
     if (end) {
       const others = layout().pieces.filter((q) => q.id !== grab.id), ends = joins ? looseEnds(others, grab.rest) : [], side = grab.h.f ? 2 : 1;
-      const line = side === 2 ? [...next.pts].reverse() : next.pts, made = joinLine(line, ends, next), { join = 0, ...bare } = next, keep = join & ~side;
+      const line = side === 2 ? [...next.pts].reverse() : next.pts, made = joinLine(line, ends, next, { from: endUnder(ends, x, y), to: null }), { join = 0, ...bare } = next, keep = join & ~side;
       next = bare;
       if (made.join & 1) { next.pts = side === 2 ? [...made.pts].reverse() : made.pts; marks = made.met; }
       const both = keep | (made.join & 1 ? side : 0);
@@ -371,7 +384,7 @@ function restyle(part, done) {
   const { color, ...rest } = part;
   style = { ...style, ...rest, color: { ...style.color, ...color } };
   const p = pieceOf(selected);
-  if (!p || p.type === 'field') { refresh(); return; }
+  if (!p || p.type === 'field' || p.type === 'mark') { refresh(); return; }
   const next = p.type === 'one' ? { ...p, ...(rest.finish ? { finish: rest.finish } : {}), ...(rest.size ? { size: rest.size } : {}), color: { ...p.color, ...color } } : p.type === 'path' ? { ...p, ...rest, color: { ...p.color, ...color } } : { ...p, ...(rest.finish ? { finish: rest.finish } : {}), color: { ...p.color, ...color } };
   const pieces = layout().pieces.map((q) => (q === p ? next : q));
   if (!restyle.live) { restyle.live = true; change({ pieces }); } else change({ pieces }, { keep: true });
@@ -411,6 +424,7 @@ function select(id) {
   if (p?.type === 'path') style = { size: p.size, spacing: p.spacing, grow: p.grow, bridge: p.bridge, finish: p.finish ?? 'plastic', color: { ...p.color } };
   else if (p?.color) style = { ...style, color: { ...p.color } };
   stage.glow(built.dominoes, id ? isPicked : null);
+  showMarks();
   refresh();
 }
 
@@ -482,6 +496,7 @@ async function topple() {
   if (!run || physics) { refresh(); return; }
   select(null);
   physics = run;
+  trace = mode === 'sandbox' ? Object.assign(createTrace(built), { pieces: layout().pieces }) : null;
   holdPoints();
   finished = false; broke = -1; clacks.restart();
   const d = built.dominoes[first[0]?.index ?? 0];
@@ -492,6 +507,7 @@ async function topple() {
 
 function reset() {
   if (!physics) return;
+  keepEcho();
   const { now, start, n, total } = physics, ids = [];
   for (let i = 0; i < total; i++) for (let k = i * 7; k < i * 7 + 7; k++) if (Math.abs(now[k] - start[k]) > 1e-3) { ids.push(i); break; }
   rising = { now, start, n, ids, poses: new Float32Array(ids.length * 8), t: 0 };
@@ -503,7 +519,22 @@ function reset() {
   rig.aim(fitView());
   refresh();
 }
-function leavePlay() { clacks.hush(); physics?.dispose(); physics = null; rising = null; }
+/** The run is over: what it left behind becomes the ghost to build against. */
+function keepEcho() {
+  if (trace && physics?.count) echo = { ...trace.finish(physics.now, physics.start), pieces: trace.pieces };
+  trace = null;
+}
+/** Shows the last run while any of its build is still here; greyed once part of that build has changed. */
+let echoed = '';
+function showEcho() {
+  const here = new Set(mode === 'sandbox' ? history.now.pieces : []), same = echo?.pieces.filter((p) => here.has(p)).length ?? 0;
+  const state = { any: Boolean(echo && same && !physics && (echo.dominoes.length || echo.paths.length)), stale: Boolean(echo && same < echo.pieces.length) };
+  const key = state.any && echoOn ? `${state.stale}` : '';
+  if (key !== echoed || (key && showEcho.last !== echo)) { stage.echo(key ? echo : null, state.stale); echoed = key; showEcho.last = echo; }
+  return state;
+}
+
+function leavePlay() { keepEcho(); clacks.hush(); physics?.dispose(); physics = null; rising = null; }
 
 /** Eases every moved body back to where it stood. */
 function rise(u) {
@@ -546,6 +577,7 @@ function advance(dt) {
   for (const slice of physics.take()) {
     for (let k = 0; k < slice.falls.length; k += 5) { const [i, x, y, z, s] = slice.falls.subarray(k, k + 5); fell.push({ i, x, y, z, s }); }
     stage.pose(slice.poses, physics.n, built.dominoes, built.balls);
+    trace?.feed(slice.poses);
     clacks.hear(slice.knocks, built, { eye: camera, yaw: rig.view.yaw, speed });
     rolling(slice, camera);
   }
@@ -587,13 +619,17 @@ listen(hud.surface, {
     const does = dragDoes(mode, { playing: Boolean(physics), tool, picked: selected, under: selected && !physics ? pickAny(x, y) : null });
     if (does === 'camera') return false;
     // Nothing goes until the finger moves or lifts, so a pinch that starts here erases nothing.
-    if (does === 'erase') { rub = { gone: new Set(), balls: new Set(), x: -99, y: -99, start: [x, y] }; return true; }
+    if (does === 'erase') { rub = { gone: new Set(), balls: new Set(), marks: new Set(), x: -99, y: -99, start: [x, y] }; return true; }
+    if (does === 'mark') { const at = stage.surface(x, y); if (!at) return false; dots = [[at.x, at.z]]; return true; }
     if (does === 'draw') {
       const at = spotAt(x, y);
       if (!at) return false;
       stage.ghost(null);
-      stroke = [[clampX(at.x), clampZ(at.z)]];
-      stroke.ends = joins && repeat === 1 ? looseEnds(layout().pieces, built) : [];
+      const ends = joins && repeat === 1 ? looseEnds(layout().pieces, built) : [], from = endUnder(ends, x, y);
+      stroke = [from ? [from.x, from.z] : [clampX(at.x), clampZ(at.z)]];
+      // `y` is how high the line is at the finger, so points stay under the fingertip on the way down.
+      Object.assign(stroke, { ends, from, to: null, y: from ? from.y : at.y + height });
+      if (from) stage.markJoins([from]);
       return true;
     }
     const g = stage.surface(x, y);
@@ -603,11 +639,24 @@ listen(hud.surface, {
   move(x, y) {
     if (rub) { if (rub.start) { rubAt(...rub.start); rub.start = null; } rubAt(x, y); return; }
     const g = stroke ? spotAt(x, y) : stage.surface(x, y);
-    if (!g) return;
+    if (!g && !stroke) return;
+    if (dots) {
+      // Evenly spaced however fast the finger goes
+      for (let [a, b] = dots[dots.length - 1], far = Math.hypot(g.x - a, g.z - b); far >= MARK.step && dots.length < MARK.points; far = Math.hypot(g.x - a, g.z - b)) {
+        a += ((g.x - a) / far) * MARK.step; b += ((g.z - b) / far) * MARK.step;
+        dots.push([a, b]);
+      }
+      showMarks(dots.map(([a, b]) => ({ x: a, y: groundAt(a, b), z: b })));
+      return;
+    }
     if (stroke) {
-      const p = [clampX(g.x), clampZ(g.z)], last = stroke[stroke.length - 1];
+      const next = follow(x, y, g), last = stroke[stroke.length - 1];
+      if (!next) return;
+      const { p, y: up } = next;
+      stroke.to = endUnder(stroke.ends.filter((e) => e !== stroke.from), x, y);
       if (Math.hypot(p[0] - last[0], p[1] - last[1]) < 0.14) return;
       stroke.push(p);
+      stroke.y = up;
       const part = { dominoes: [], boxes: [] };
       const lines = copies(stroke);
       stage.markJoins(lines.met);
@@ -623,22 +672,24 @@ listen(hud.surface, {
   },
   up(moved) {
     if (rub) { if (rub.start) rubAt(...rub.start); rubOut(); return; }
+    if (dots) { const pts = dots; dots = null; change({ pieces: [...layout().pieces, P.makeMark(pts)] }); return; }
     if (stroke) {
-      const pts = stroke;
+      const pts = stroke, lines = moved && pts.length > 2 ? copies(pts) : [];
       stroke = null;
       stage.ghost(null); stage.markJoins([]);
       if (moved && pts.length > 2) {
         const before = built.skipped;
-        change({ pieces: [...layout().pieces, ...copies(pts)] });
+        change({ pieces: [...layout().pieces, ...lines] });
         const left = built.skipped - before;
         if (built.dominoes.length >= LIMITS.dominoes) hud.say(`That’s the limit: ${LIMITS.dominoes.toLocaleString('en')} dominoes`);
+        else if (lines.high) hud.say('This line ends in the air. Draw on from its end to bring it down');
         else if (left > 0) hud.say(`${left} ${left === 1 ? 'domino' : 'dominoes'} didn’t fit, so there may be a gap`);
       }
     }
     if (grab?.next) { stage.ghost(null); const { id, next } = grab; change({ pieces: layout().pieces.map((p) => (p.id === id ? next : p)) }); }
     grab = null;
   },
-  cancel() { if (rub?.gone.size) showBuilt(); rub = null; stroke = null; grab = null; stage.ghost(null); stage.markJoins([]); },
+  cancel() { if (rub?.gone.size) showBuilt(); else if (rub || dots) showMarks(); rub = null; dots = null; stroke = null; grab = null; stage.ghost(null); stage.markJoins([]); },
   tap(x, y) {
     clacks.unlock();
     if (rising) return;
@@ -646,7 +697,7 @@ listen(hud.surface, {
     // Quick taps with a tool in hand are work, not a double tap.
     if (does === 'place') { placeAt(x, y); return; }
     if (does === 'shape') { const g = stage.surface(x, y); if (g) putShape(g); return; }
-    if (mode === 'sandbox' && tool === 'erase' && !physics) return;
+    if (does === 'mark' || (mode === 'sandbox' && tool === 'erase' && !physics)) return; // Done when the finger lifted
     const now = performance.now(), again = now - lastTap.at < 330 && Math.hypot(x - lastTap.x, y - lastTap.y) < 30;
     lastTap = { at: again ? 0 : now, x, y };
     if (again) { const g = stage.surface(x, y); if (g) goNear(g); return; }
@@ -714,13 +765,60 @@ function takeOver() { if (physics && view !== 'free') { view = 'free'; refresh()
 
 /** The stroke as pieces: joined to what it touches, or turned around the middle of whatever it was started on. */
 function copies(pts) {
-  const at = furnitureAt(pts[0][0], pts[0][1]) ?? RUG, made = joinLine(steady(pts), pts.ends ?? [], style);
-  const line = P.makePath(raise(made.pts, height, made.join), style);
-  const list = P.repeatAround(made.join ? { ...line, join: made.join } : line, repeat, at.x, at.z);
-  list.met = made.met;
-  return list;
+  const at = furnitureAt(pts[0][0], pts[0][1]) ?? RUG;
+  const build = (to) => {
+    const made = joinLine(steady(pts), [], style, { from: pts.from ?? null, to }), line = P.makePath(raise(made.pts, height, made.join), style);
+    return { line: made.join ? { ...line, join: made.join } : line, met: made.met };
+  };
+  let { line, met } = build(pts.to ?? null);
+  if (line.join & 2) {
+    // Only join what stairs can really reach.
+    const mine = addPiece(built, line, { commit: false }).dominoes, end = mine[mine.length - 1];
+    if (!end || end.y - pts.to.y > BRIDGE.up + 0.05 || pts.to.y - end.y > BRIDGE.down + 0.05) ({ line, met } = build(null));
+  }
+  const { piece, high } = reachFloor(line, built);
+  return Object.assign(P.repeatAround(piece, repeat, at.x, at.z), { met, high });
 }
 
+/** The loose end under a fingertip, judged on screen, so its height makes no difference. */
+function endUnder(ends, x, y) {
+  let best = null, near = coarse ? 36 : 22;
+  for (const e of ends) {
+    const low = stage.toScreen(e.x, e.y, e.z), top = stage.toScreen(e.x, e.y + e.s, e.z);
+    if (low.behind) continue;
+    // Anywhere along the domino counts, foot to head.
+    const t = clamp(((y - top.y) / (low.y - top.y || 1)), 0, 1), far = Math.hypot(top.x + (low.x - top.x) * t - x, top.y + (low.y - top.y) * t - y);
+    if (far < near) { near = far; best = e; }
+  }
+  return best;
+}
+
+/** Where the line continues under the finger. Coming off something high, it can only sink as fast as stairs. */
+function follow(x, y, g) {
+  const last = stroke[stroke.length - 1], top = stroke.y, slope = BRIDGE.down / style.spacing, level = (g?.y ?? 0) + height;
+  if (top <= level + 0.2) return g && { p: [clampX(g.x), clampZ(g.z)], y: level };
+  const at = (h) => { const q = stage.ground(x, y, h); return q && [clampX(q.x), clampZ(q.z)]; };
+  const tooLow = (h, p) => h < top - slope * Math.hypot(p[0] - last[0], p[1] - last[1]);
+  // Sink from the last height until the stairs could not have come down any further by the time they are
+  // under the fingertip. Looking from the top matters: lower down, the same finger points under the table.
+  let high = top, low = null;
+  for (let k = 1; k <= 48 && low === null; k++) {
+    const h = top + ((level - top) * k) / 48, q = at(h);
+    if (q && tooLow(h, q)) low = h; else if (q) high = h;
+  }
+  for (let k = 0; low !== null && k < 10; k++) { const mid = (low + high) / 2, q = at(mid); if (q && !tooLow(mid, q)) high = mid; else low = mid; }
+  const p = at(high);
+  if (!p) return null;
+  // Still over the tabletop: stay on it.
+  const ground = groundAt(p[0], p[1]) + height;
+  return ground > high && ground <= top + 0.2 ? { p: at(ground) ?? p, y: ground } : { p, y: high };
+}
+
+function markAt(x, y, skip = null) {
+  let best = null, near = 20;
+  for (const d of built.marks) { if (skip?.has(d)) continue; const at = stage.toScreen(d.x, d.y, d.z), far = Math.hypot(at.x - x, at.y - y); if (!at.behind && far < near) { near = far; best = d; } }
+  return best;
+}
 const ballAt = (x, y) => built.balls.find((b) => { const at = stage.toScreen(b.x, b.y, b.z); return Math.hypot(at.x - x, at.y - y) < 30; });
 
 /** @returns {string | null} id of the piece under a screen point */
@@ -728,7 +826,7 @@ function pickAny(x, y) {
   const i = stage.pick(x, y, built.dominoes);
   if (i >= 0) return built.dominoes[i].piece;
   const ball = ballAt(x, y);
-  return ball?.piece ?? null;
+  return ball?.piece ?? (physics ? null : markAt(x, y)?.piece) ?? null;
 }
 
 /** Push away from the viewer. */
@@ -744,7 +842,7 @@ addEventListener('pointerdown', () => clacks.wake(), { capture: true });
 addEventListener('panipuri:update', (e) => {
   if (!began) return; // Nothing has been touched yet, and the room is still in storage.
   const falling = loading || (physics && !finished);
-  if (falling || stroke || grab || rub || hud.opened) { e.preventDefault(); return; }
+  if (falling || stroke || grab || rub || dots || hud.opened) { e.preventDefault(); return; }
   clearTimeout(saveTimer);
   if (history.now.pieces.length && !store.saveCurrent(packLayout(history.now))) { e.preventDefault(); return; }
   store.keepForUpdate({ mode, show: show && packLayout(show), past: history.past.slice(-20).map(packLayout), eye: cleanShot(rig.goal) });
@@ -775,11 +873,11 @@ function savePrefs() { store.savePrefs({ view, sound, learned, quality, stats, m
 function refresh() {
   const now = layout(), playing = Boolean(physics);
   const p = pieceOf(selected), some = now.pieces.length > 0, set = p ? heightIn(p) : null;
-  const hint = armed ? `Tap where the ${armed.name} goes` : tool === 'select' ? (!some ? '' : learned ? TOOLS.select.hint : 'Tap Topple, or tap a piece') : TOOLS[tool]?.hint ?? '';
+  const hint = armed ? `Tap where the ${armed.name} goes` : tool === 'mark' ? 'Tap for a dot, drag for a dotted line' : tool === 'select' ? (!some ? '' : learned ? TOOLS.select.hint : 'Tap Topple, or tap a piece') : TOOLS[tool]?.hint ?? '';
   hud.update({
     playing, count: built.dominoes.length, mode, tool, armed: Boolean(armed), showing: Boolean(show), first: mode === 'sandbox' && !playing && tool === 'select' && !some,
     height: grip !== null ? pointHeight() : p ? set : height, canRaise: p ? set !== null : ['place', 'draw', 'shape'].includes(tool), grip, joins,
-    fill: Boolean(playing && gapLine()),
+    fill: Boolean(playing && gapLine()), echo: showEcho(), echoOn,
     canUndo: !playing && history.past.length > 0, canRedo: !playing && history.future.length > 0,
     loading, view, speed, sound, theme: themeNow(), quality, stats, repeat, style, shots: now.shots.length, hint,
     selected: pieceOf(selected), selectedStarts: tapped >= 0 && pushes(now.pieces, built).includes(tapped),
@@ -881,4 +979,4 @@ async function begin() {
 begin();
 
 // For tests and tinkering in the console.
-window.clack = { get layout() { return layout(); }, get built() { return built; }, get mine() { return history.now; }, get starts() { return pushes(layout().pieces, built); }, get state() { return { count: built.dominoes.length, down: physics?.count ?? 0, awake: physics?.awake ?? 0, playing: Boolean(physics), finished, time: physics?.time ?? 0, view, pieces: layout().pieces.length, selected, mode, tool, height, grip, points, rig: rig.view, sharp, level, bodies: physics?.bodies ?? 0, ms: physics?.ms ?? 0 }; }, stage, look: (v) => rig.cut(v), get physics() { return physics; } };
+window.clack = { get layout() { return layout(); }, get built() { return built; }, get mine() { return history.now; }, get starts() { return pushes(layout().pieces, built); }, get state() { return { count: built.dominoes.length, down: physics?.count ?? 0, awake: physics?.awake ?? 0, playing: Boolean(physics), finished, time: physics?.time ?? 0, view, pieces: layout().pieces.length, selected, mode, tool, height, grip, points, echo, rig: rig.view, sharp, level, bodies: physics?.bodies ?? 0, ms: physics?.ms ?? 0 }; }, stage, look: (v) => rig.cut(v), get physics() { return physics; } };

@@ -19,8 +19,8 @@ export function linearRgb(hex) {
 }
 
 /** Physically based surface whose finish (plastic, wood, metal, glass) is chosen per domino. */
-export function dominoMaterial({ rich, ghost = false }) {
-  const material = new (rich ? MeshPhysicalMaterial : MeshStandardMaterial)({ roughness: 0.3, metalness: 0, transparent: ghost, opacity: ghost ? 0.62 : 1 });
+export function dominoMaterial({ rich, ghost = false, opacity = ghost ? 0.62 : 1 }) {
+  const material = new (rich ? MeshPhysicalMaterial : MeshStandardMaterial)({ roughness: 0.3, metalness: 0, transparent: ghost, opacity });
   if (rich) { material.clearcoat = 1; material.clearcoatRoughness = 0.07; }
   material.onBeforeCompile = (shader) => {
     shader.vertexShader = shader.vertexShader

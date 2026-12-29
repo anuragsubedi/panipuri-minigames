@@ -150,10 +150,12 @@ export function createHud(root, on) {
   };
   const tiles = (title, list, note) => el('div', { class: 'group' }, [el('h3', { text: title }), note && el('p', { class: 'hint', text: note }), el('div', { class: 'tiles' }, list)]);
   const photo = el('button', { class: 'tile', attrs: { type: 'button' }, on: { click: () => file.click() } }, [el('span', { class: 'tile__art tile__art--icon' }, [icon('camera')]), el('span', { text: 'Your photo' })]);
+  const dotsTile = el('button', { class: 'tile', attrs: { type: 'button' }, on: { click: () => { close(); on.add('mark'); } } }, [el('span', { class: 'tile__art tile__art--icon' }, [icon('marks')]), el('span', { text: 'Dots' })]);
   const addSheet = sheet('Shapes', [
     tiles('Lines', Object.entries(SHAPES).map(([id, q]) => tile('shape', id, q.name, () => P.makeShape(id, 0, 14, look)))),
     tiles('Stacks and extras', [...Object.entries(STACKS).map(([id, q]) => tile('stack', id, q.name, () => P.makeStack(id, 0, 14, look))), tile('tower', 0, 'Tower', () => P.makeTower(0, 14, look.color)),
       tile('tree', 0, 'Tree', () => P.makeTree(0, 14, look)), tile('ball', 0, 'Ball', () => P.makeBall(0, 14, plain.color))], 'A tree splits one push into many.'),
+    tiles('Marks', [dotsTile], 'Guides to build along. Dominoes and balls never touch them.'),
     el('div', { class: 'group' }, [el('h3', { text: 'Words' }), el('p', { class: 'hint', text: 'They stand blank and spell themselves out as they fall.' }), wordForm]),
     tiles('Pictures', [...Object.entries({ ...PICTURES, ...MURALS }).map(([id, q]) => tile('picture', id, q.name, () => P.makePicture(id, 0, 14))), photo], 'Photos stay on this device.'),
     file,
@@ -193,6 +195,8 @@ export function createHud(root, on) {
     el('div', { class: 'group' }, [el('h3', { text: 'Ready-made, to watch or copy' }), el('div', { class: 'ideas' }, PRESETS.map((p) => el('button', { class: 'idea', attrs: { type: 'button' }, on: { click: () => { on.preset(p.id); close(); } } }, [el('b', { text: p.name }), el('small', { text: p.note })])))]),
   ]);
   const clear = el('button', { class: 'clear', attrs: { type: 'button' }, on: { click: () => { on.clear(); close(); } } }, [icon('bin'), el('span', { text: 'Clear room' })]);
+  const echo = el('button', { class: 'clear', attrs: { type: 'button' }, on: { click: on.echo } }, [icon('eye'), el('span', { text: 'Last fall' })]);
+  const aside = el('div', { class: 'aside' }, [echo, clear]);
   const menuSheet = sheet('Menu', [
     el('div', { class: 'group' }, [el('h3', { text: 'Light' }), themes.node]),
     el('div', { class: 'group' }, [el('h3', { text: 'Sound' }), sounds.node]),
@@ -210,7 +214,7 @@ export function createHud(root, on) {
   const sheets = { places: placesSheet, builds: buildsSheet, add: addSheet, style: styleSheet, shots: shotSheet, menu: menuSheet };
   const docks = el('div', { class: 'docks' }, [bar, picked, tools, el('div', { class: 'main' }, [modes, viewDock, buildDock]), playDock]);
   const stats = el('pre', { class: 'stats', attrs: { 'aria-hidden': 'true', hidden: '' } });
-  root.append(surface, top, clear, tally, stats, grips, toast, turner, firstSteps, docks, ...Object.values(sheets));
+  root.append(surface, top, aside, tally, stats, grips, toast, turner, firstSteps, docks, ...Object.values(sheets));
 
   // Everything else keeps clear of the docks, however many rows they need.
   new ResizeObserver(() => root.style.setProperty('--dock', `${docks.offsetHeight}px`)).observe(docks);
@@ -273,13 +277,15 @@ export function createHud(root, on) {
       undo.disabled = !s.canUndo; redo.disabled = !s.canRedo;
       for (const [id, b] of Object.entries(modeButtons)) press(b, s.mode === id);
       for (const [id, b] of Object.entries(toolButtons)) press(b, s.tool === id);
-      press(shapes, s.tool === 'shape');
+      press(shapes, s.tool === 'shape' || s.tool === 'mark');
       root.dataset.tool = s.tool;
+      root.toggleAttribute('data-tools', s.mode === 'sandbox');
       fill.hidden = !s.fill;
       for (const go of goes) { go.disabled = !s.count || s.loading; go.lastChild.textContent = s.loading ? 'Loading…' : 'Topple'; }
       firstSteps.hidden = !s.first;
       saveGroup.hidden = s.mode !== 'sandbox';
       clear.hidden = s.mode !== 'sandbox' || s.playing || !s.count;
+      echo.hidden = !s.echo.any; press(echo, s.echoOn); echo.lastChild.textContent = s.echo.stale ? 'Old fall' : 'Last fall'; echo.title = s.echo.stale ? 'The build has changed since this fall' : 'Show where things landed';
       remix.lastChild.textContent = s.showing ? 'Edit a copy' : 'Edit';
       views.set(s.view); speeds.set(s.speed);
       picked.hidden = s.playing || !s.selected;
@@ -288,11 +294,11 @@ export function createHud(root, on) {
       height.node.hidden = !s.canRaise; height.set(heightText(s.height ?? 0));
       if (s.selected) {
         const t = s.selected.type;
-        size.down.disabled = size.up.disabled = t === 'field';
+        size.down.disabled = size.up.disabled = t === 'field' || t === 'mark';
         rise.node.hidden = !s.canRaise; rise.set(heightText(s.height ?? 0));
         pickedHint.hidden = t !== 'path';
         pickedHint.textContent = s.grip !== null ? 'Height now moves this point only' : 'Drag a dot to bend the line, tap it for its height';
-        starts.hidden = t === 'ball';
+        starts.hidden = t === 'ball' || t === 'mark';
         press(starts, s.selectedStarts);
       }
       styleNote.textContent = s.selected && s.selected.type !== 'field' ? 'Changing the piece you picked, and new ones.' : 'For the next things you add.';

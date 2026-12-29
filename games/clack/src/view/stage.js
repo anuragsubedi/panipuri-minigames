@@ -3,12 +3,12 @@
  * Knows nothing about tools or physics; it is told where things are.
  */
 import {
-  BoxGeometry, Color, ConeGeometry, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, NeutralToneMapping, PCFShadowMap,
+  BoxGeometry, Color, ConeGeometry, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, NeutralToneMapping, PCFShadowMap,
   PerspectiveCamera, Quaternion, Raycaster, RingGeometry, SRGBColorSpace, Scene, SphereGeometry, Vector2, Vector3, WebGLRenderer,
 } from '../../vendor/three.js';
 import { CAMERA } from '../config.js';
 import { startCentreY } from '../physics/world.js';
-import { landing } from '../room.js';
+import { groundAt, landing } from '../room.js';
 import { createDominoes, dominoMaterial } from './dominoes.js';
 import { createLight } from './light.js';
 import { buildRoom, createBlocks } from './room-view.js';
@@ -48,6 +48,26 @@ export function createStage(canvas) {
   const joinInk = new MeshBasicMaterial({ color: '#1f9d61', toneMapped: false, depthTest: false });
   const accent = new MeshBasicMaterial({ color: '#e8552f', toneMapped: false });
   const point = new ConeGeometry(0.2, 0.42, 20).rotateX(Math.PI), hoop = new RingGeometry(0.42, 0.52, 40).rotateX(-Math.PI / 2);
+
+  // The last run, faint, and the player's own guide dots. Neither can be picked or touched.
+  const echoInk = dominoMaterial({ rich: false, ghost: true, opacity: 0.3 }), echoes = createDominoes(scene, echoInk, { shadows: false });
+  const trailInk = new MeshBasicMaterial({ color: '#e8552f', toneMapped: false }), markInk = new MeshBasicMaterial({ color: '#2458e6', toneMapped: false });
+  const echoBallInk = new MeshStandardMaterial({ roughness: 0.4, transparent: true, opacity: 0.4 });
+  const bead = new SphereGeometry(1, 10, 8), lists = {};
+  /** Shows a list of small round things, growing its buffer when needed. */
+  function beads(name, list, ink, size, flat = 1) {
+    let mesh = lists[name];
+    if (!mesh || mesh.instanceMatrix.count < list.length) {
+      if (mesh) { scene.remove(mesh); mesh.dispose(); }
+      mesh = lists[name] = new InstancedMesh(name === 'balls' ? balls.geometry : bead, ink, Math.max(64, Math.ceil(list.length * 1.5)));
+      mesh.frustumCulled = false;
+      scene.add(mesh);
+    }
+    mesh.count = list.length;
+    list.forEach((b, i) => { const r = b.r ?? size; mesh.setMatrixAt(i, m.compose(p.set(b.x, b.y, b.z), q.identity(), sc.set(r, r * flat, r))); if (b.color) mesh.setColorAt(i, new Color(b.color)); });
+    mesh.instanceMatrix.needsUpdate = true;
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+  }
 
   const m = new Matrix4(), q = new Quaternion(), p = new Vector3(), sc = new Vector3(), eye = new Vector3();
   const ray = new Raycaster(), ndc = new Vector2();
@@ -99,6 +119,23 @@ export function createStage(canvas) {
 
     /** Makes dominoes vanish until the next `show`. */
     hide(indexes) { for (const i of indexes) dominoes.place(i, 0, -9, 0, 0, 0, 0, 1, 1e-4); dominoes.flush(); stale = true; },
+    /** Shows how the last run went (see trace.js), or nothing. `stale`: the build has changed since. */
+    echo(run, stale = false) {
+      echoInk.opacity = stale ? 0.14 : 0.3;
+      echoBallInk.opacity = stale ? 0.2 : 0.4;
+      trailInk.color.set(stale ? '#8d8780' : '#e8552f');
+      const list = run?.dominoes ?? [];
+      echoes.show(list.map((d) => ({ ...d, x: d.pose[0], z: d.pose[2] })));
+      list.forEach((d, i) => echoes.place(i, ...d.pose, d.s));
+      echoes.flush();
+      const at = ([x, y, z]) => ({ x, y, z });
+      beads('trail', (run?.paths ?? []).flatMap((path) => path.map(at)), trailInk, 0.065);
+      beads('ends', (run?.ends ?? []).map((e) => ({ ...at(e.at), y: groundAt(e.at[0], e.at[2]) + 0.03 })), trailInk, 0.32, 0.12);
+      beads('balls', (run?.balls ?? []).map((b) => ({ ...at(b.pose), r: b.r, color: b.color })), echoBallInk, 1);
+    },
+    /** The player's guide dots. @param {{x, y, z, lit}[]} list */
+    dots(list) { beads('dots', list.map((d) => ({ x: d.x, y: d.y + 0.03, z: d.z, r: d.lit ? 0.3 : 0.2 })), markInk, 0.2, 0.3); },
+
     /** Rings round the line ends that a stroke is about to join. */
     markJoins(list) {
       while (joinMarks.children.length < list.length) joinMarks.add(new Mesh(hoop, joinInk));

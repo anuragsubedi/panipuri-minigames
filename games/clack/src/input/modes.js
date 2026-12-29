@@ -17,21 +17,21 @@ export const TOOLS = {
 /**
  * @param {string} mode 'view' or 'sandbox'
  * @param {{playing: boolean, tool: string, picked: string | null, under: string | null}} now  under: the piece below the finger
- * @returns {'camera' | 'draw' | 'erase' | 'piece'} what dragging one finger does
+ * @returns {'camera' | 'draw' | 'erase' | 'mark' | 'piece'} what dragging one finger does
  */
 export function dragDoes(mode, { playing, tool, picked, under }) {
   if (playing || mode !== 'sandbox') return 'camera';
-  if (tool === 'draw' || tool === 'erase') return tool;
+  if (tool === 'draw' || tool === 'erase' || tool === 'mark') return tool;
   // Only a piece that was picked first, so sliding the view across a build never carries it along.
   return tool === 'select' && picked && under === picked ? 'piece' : 'camera';
 }
 
 /**
  * In View only the Topple button can knock anything over.
- * @returns {'push' | 'pick' | 'place' | 'shape' | 'remind' | 'nothing'} what a tap does; 'remind' says how the tool works
+ * @returns {'push' | 'pick' | 'place' | 'shape' | 'mark' | 'remind' | 'nothing'} what a tap does; 'remind' says how the tool works
  */
 export function tapDoes(mode, { playing, tool }) {
   if (mode !== 'sandbox') return 'nothing';
   if (playing) return 'push';
-  return { select: 'pick', place: 'place', shape: 'shape', draw: 'remind' }[tool] ?? 'nothing';
+  return { select: 'pick', place: 'place', shape: 'shape', mark: 'mark', draw: 'remind' }[tool] ?? 'nothing';
 }

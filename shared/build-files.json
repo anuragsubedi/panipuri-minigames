@@ -67,6 +67,7 @@
     "games/clack/src/main.js",
     "games/clack/src/physics/client.js",
     "games/clack/src/physics/runner.js",
+    "games/clack/src/physics/trace.js",
     "games/clack/src/physics/worker.js",
     "games/clack/src/physics/world.js",
     "games/clack/src/room.js",

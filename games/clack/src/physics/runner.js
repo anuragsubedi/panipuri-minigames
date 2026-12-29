@@ -7,6 +7,8 @@ export function createRunner(RAPIER, packed, pushes) {
   const physics = createPhysics(RAPIER, packed);
   for (const p of pushes) physics.push(p.i, p.dir);
   let acc = 0, late = 0;
+  // Changing the step changes where a ball rolls. Slow motion doesn't.
+  const exact = packed.balls.length > 0 || packed.dominoes.length / 7 <= PHYSICS.exact;
   return {
     physics,
     push: (i, dir) => physics.push(i, dir),
@@ -25,7 +27,7 @@ export function createRunner(RAPIER, packed, pushes) {
       }
       // Steps that keep running late get twice as long; they go back once there's room again.
       late = Math.max(0, late + (behind ? 1 : -0.25));
-      if (late > 12 && physics.dt === PHYSICS.step) { physics.dt = PHYSICS.step * 2; late = 6; }
+      if (!exact && late > 12 && physics.dt === PHYSICS.step) { physics.dt = PHYSICS.step * 2; late = 6; }
       const alpha = Math.min(1, acc / physics.dt), { now, before, touched } = physics;
       const poses = new Float32Array(touched.size * 8);
       let at = 0;

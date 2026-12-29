@@ -30,6 +30,10 @@ export const PATH = {
 export const BUILD = {
   /** Height above the floor or table, in dominoes. */
   height: { min: 0, max: 12 },
+  /** Highest anything may stand: a line can leave the tallest table and be carried on from there. */
+  top: 24,
+  /** Radii tried for the loop of stairs that brings a line down to the floor, or up from it. */
+  coil: [4, 5, 6.5, 3],
   /** How far a new domino or line end reaches for an old one to join. */
   join: 1.4,
   /** Longest hole the Fill button closes. */
@@ -38,6 +42,11 @@ export const BUILD = {
   handleEvery: 14,
   pieces: 4000,
 };
+
+/** What stays visible of the last run. `drop` and `away` are in domino heights. */
+export const TRACE = { step: 0.4, points: 900, paths: 40, drop: 1, away: 0.95, ghosts: 2500 };
+/** Space between the dots of a dotted guide line. */
+export const MARK = { step: 0.7, points: 2000 };
 
 /** Stairs onto furniture, and bridges where one line crosses another. */
 export const BRIDGE = {
@@ -80,10 +89,14 @@ export const PHYSICS = {
   /** A domino counts as toppled past this tilt (cosine of 25°). */
   toppledCos: 0.906,
   /** Fallen dominoes that stay this slow for this long are frozen in place. */
+  /** Builds with a ball, or up to this many dominoes, always run in equal steps, so every run is the same. */
+  exact: 3000,
   /** Fallen bodies kept in the simulation; older ones only come back if something returns to them. */
   keepResting: 700,
   /** Smallest jolt that makes a sound, and the pause before the same domino can sound again. */
   knock: { least: 1.1, gap: 0.05 },
+  /** Below `speed` a ball rolls out quickly instead of creeping on for half a minute. */
+  roll: { speed: 1.6, damping: 2.2, free: 0.25 },
   freeze: { speed: 0.22, spin: 0.35, seconds: 0.45 },
 };
 

@@ -86,7 +86,7 @@ export function createPhysics(RAPIER, packed) {
     const k = i * 7, fixed = state[i] === GONE;
     const desc = (fixed ? RAPIER.RigidBodyDesc.fixed() : RAPIER.RigidBodyDesc.dynamic())
       .setTranslation(now[k], now[k + 1], now[k + 2]).setRotation({ x: now[k + 3], y: now[k + 4], z: now[k + 5], w: now[k + 6] });
-    if (i >= n) desc.setAngularDamping(0.25).setCcdEnabled(true);
+    if (i >= n) desc.setAngularDamping(PHYSICS.roll.free).setCcdEnabled(true);
     const body = world.createRigidBody(desc), s = size(i), { friction: f, density: q, restitution: e } = PHYSICS;
     world.createCollider(i < n
       ? RAPIER.ColliderDesc.cuboid((DOMINO.w * s) / 2, (DOMINO.h * s) / 2, (DOMINO.t * s) / 2).setFriction(f.domino).setRestitution(e.domino).setDensity(src[i * 7 + 6] * q.domino)
@@ -182,7 +182,7 @@ export function createPhysics(RAPIER, packed) {
         const upright = Math.abs(1 - 2 * (q.x * q.x + q.z * q.z));
         knocks.push({ i, x: p.x, y: p.y, z: p.z, power: jolt, flat: i >= n || upright < 0.45 });
       }
-      if (i >= n) return;
+      if (i >= n) { body.setAngularDamping(vv < PHYSICS.roll.speed ** 2 ? PHYSICS.roll.damping : PHYSICS.roll.free); return; }
       if (!toppled[i]) {
         const dot = Math.abs(q.x * start[k + 3] + q.y * start[k + 4] + q.z * start[k + 5] + q.w * start[k + 6]);
         const moved = Math.abs(p.x - start[k]) + Math.abs(p.y - start[k + 1]) + Math.abs(p.z - start[k + 2]);

@@ -21,6 +21,9 @@ export function settleHeights(spots, occ, { bridge = true, spacing = 0.5, climb 
   if (spots.some((d) => d.h > 0)) {
     // Asked-for heights can only change as fast as stairs allow. Low places win, so ends meet what they join.
     const want = spots.map((d) => d.h);
+    // An end that joins something high starts from there and comes down, or climbs up to it.
+    if (join & 1) for (let i = 1; i < n; i++) want[i] = Math.max(want[i], want[i - 1] - BRIDGE.down * k * spots[i].s + spots[i - 1].floor - spots[i].floor);
+    if (join & 2) for (let i = n - 2; i >= 0; i--) want[i] = Math.max(want[i], want[i + 1] - BRIDGE.up * k * spots[i].s + spots[i + 1].floor - spots[i].floor);
     for (let i = 1; i < n; i++) want[i] = Math.min(want[i], want[i - 1] + BRIDGE.up * k * spots[i].s);
     for (let i = n - 2; i >= 0; i--) want[i] = Math.min(want[i], want[i + 1] + BRIDGE.down * k * spots[i].s);
     want.forEach((h, i) => { need[i] += h; });

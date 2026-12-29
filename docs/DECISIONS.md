@@ -342,3 +342,23 @@ Keep branch Pages and .nojekyll (D-025). Static responses have no reliable Git r
 - A module worker can't use the import map, so its files are checked against the page after each update. If they differ, physics runs on the page until the next load.
 - A service worker was rejected: a faulty one can trap players on an old version, which is the problem being solved.
 - Only Clack uses it for now. Another game needs the `build` line and versioned addresses in its own `index.html`, plus one listener if a reload could lose something. Browsers without import maps (before iOS 16.4) still play and still reload, without the guarantee against mixing.
+
+## D-047 · Building by hand in Clack
+
+- **Date** 2026-12-29
+- The user asked for an eraser, single dominoes, reshaping and visible height, with tap and drag clearly apart. One row holds Select, Place, Draw, Erase and Shapes. Each uses a tap or a drag, never both for different jobs, and two fingers always move the camera. `input/modes.js` is the only place that decides.
+- **Lines come apart.** Erasing cuts a line into separate lines that stand exactly where they stood (`exact` points, `tint` for the colours). Pictures, trees and stacks keep a list of what is `gone`. A stack also loses what rested on it, because nothing may float.
+- **Height is a third number on a point.** It is a wish: `settleHeights` lowers it to what stairs allow, and decks and posts hold everything up. Low ends win, except that a joined end keeps its own height.
+- **Joins are judged on screen**, not on the floor behind the domino, so they work at any height. `join` stops a line from bridging over what it meets.
+- **A line may not end in the air** by accident. Stairs drop at most 0.3 per domino, so leaving the big table takes 52 dominoes. `reachFloor` adds a loop of stairs. In v0.3 such a line just stopped halfway.
+- **Scribbles:** loops shorter than 10 have no room to climb over themselves and are taken out as you draw. Of 20 simulated tight scribbles, 1 fell whole before and about 13 do now. Loose ones went from 6 to about 19.
+- Older builds open unchanged: all v0.3 presets and 30 random lines expand to identical positions.
+
+## D-048 · The last fall stays as a ghost
+
+- **Date** 2026-12-29
+- The user wants to build around where a ball rolls. That needs runs to repeat, and they do: poses are identical at 30, 60 and 120 frames a second. The one thing that changed them was the longer step used when a device falls behind, so builds with a ball or up to 3,000 dominoes never use it and play in slow motion instead. Same result on two different devices is expected but unmeasured.
+- A slow ball is braked, so a run ends about 7 seconds in where it took 25.
+- The ghost shows ball paths, landings and only dominoes that left their place, at most 2,500. It can't be picked, saved or shared. It greys when a piece from that run changes.
+- Guide dots are pieces, so they are saved, undone and erased, but physics never hears of them.
+- Levers and player-made tricks come later. Pieces, joins and the ghost don't assume that everything is a domino line.

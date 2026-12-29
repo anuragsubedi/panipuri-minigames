@@ -2,13 +2,14 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as RAPIER from '../../games/clack/vendor/rapier.js';
 import { decodeLayout, encodeLayout } from '../../games/clack/src/layout/codec.js';
-import { bend, erase, fillGap, handlesOf, heightIn, joinLine, lift, looseEnds, placeOne, raise } from '../../games/clack/src/layout/edits.js';
+import { bend, erase, fillGap, handlesOf, heightIn, joinLine, lift, looseEnds, placeOne, raise, reachFloor } from '../../games/clack/src/layout/edits.js';
 import { expandLayout } from '../../games/clack/src/layout/expand.js';
 import { steady, untangle } from '../../games/clack/src/layout/path.js';
 import * as P from '../../games/clack/src/layout/pieces.js';
 import { pushAt, pushes, stoppedAt } from '../../games/clack/src/layout/start.js';
 import { createRunner } from '../../games/clack/src/physics/runner.js';
-import { packScene } from '../../games/clack/src/physics/world.js';
+import { createTrace } from '../../games/clack/src/physics/trace.js';
+import { packScene, startPoses } from '../../games/clack/src/physics/world.js';
 
 await RAPIER.init();
 const st = P.DEFAULT_STYLE;
@@ -149,6 +150,48 @@ test('a raised line meets a low one with stairs at both ends', () => {
   falls(pieces);
 });
 
+test('a line drawn off either table and stopped short loops down to the floor and falls', () => {
+  for (const pts of [[[20, -12], [20, 6]], [[36, -10], [48, -10]], [[36, -10], [46, -10]], [[-30, 13], [-30, 24]], [[10, -14], [2, -14]], [[14, -8], [9, 2]]]) {
+    const { piece, high } = reachFloor(P.makePath(pts, st), expandLayout([])), built = expandLayout([piece]), ys = built.dominoes.map((d) => d.y);
+    assert.equal(high, false, String(pts));
+    assert.ok(ys[0] > 8 && ys[ys.length - 1] < 0.4);
+    falls([piece], String(pts));
+  }
+});
+
+test('a line that begins on the floor right beside a table gets stairs up', () => {
+  const { piece } = reachFloor(P.makePath([[-14, 14], [-30, 14]], st), expandLayout([])), ys = expandLayout([piece]).dominoes.map((d) => d.y);
+  assert.ok(ys[0] < 0.4 && ys[ys.length - 1] > 8);
+  falls([piece]);
+});
+
+test('a line left hanging in 0.3 can be carried on from its end, by drawing or by tapping', () => {
+  const old = P.makePath([[20, -12], [20, 6]], st), built = expandLayout([old]), end = looseEnds([old], built).find((e) => e.z > 0);
+  assert.ok(end.y > 8, 'it hangs');
+  const { pts, join } = joinLine([[20, 6], [20, 9], [16, 14], [8, 16]], [], st, { from: end, to: null });
+  const line = { ...P.makePath(raise(pts, 0, join), st), join }, next = expandLayout([old, line]), first = mineOf(next, line.id)[0];
+  assert.ok(Math.abs(first.y - end.y) < 0.35, `${first.y} after ${end.y}`);
+  const { piece, high } = reachFloor(line, built);
+  assert.equal(high, false);
+  falls([old, piece]);
+  let pieces = [old];
+  for (let i = 0; i < 6; i++) { const b = expandLayout(pieces), from = b.dominoes[b.dominoes.length - 1]; pieces = placeOne(pieces, b, { x: from.x, z: from.z, from }, st, {}).pieces; }
+  const ys = expandLayout(pieces).dominoes.map((d) => d.y).slice(-6);
+  assert.ok(ys[0] < end.y && ys[0] > end.y - 0.31 && ys[5] > 5);
+  falls(pieces);
+});
+
+test('a line from the floor climbs to join an end in the air', () => {
+  const high = lift(P.makePath([[0, 14], [8, 14]], st), null, 3), built = expandLayout([high]), end = looseEnds([high], built).find((e) => e.x < 1);
+  const { pts, join } = joinLine([[-16, 14], [-1, 14]], [], st, { from: null, to: end });
+  falls([{ ...P.makePath(raise(pts, 0, join), st), join }, high]);
+});
+
+test('no Fill is offered where stairs would be too steep', () => {
+  const up = lift(P.makePath([[-8, 14], [0, 14]], st), null, 8), low = P.makePath([[2, 14], [8, 14]], st), built = expandLayout([up, low]), n = mineOf(built, up.id).length;
+  assert.equal(fillGap([up, low], built, n - 1, n), null);
+});
+
 test('pulling a handle bends the line there and leaves the far end alone', () => {
   const line = P.makePath([[-10, 14], [10, 14]], st), built = expandLayout([line]), mine = mineOf(built, line.id), hs = handlesOf(mine);
   const bent = bend(line, mine, hs[1].f, hs[1].f, [0, 3]), after = mineOf(expandLayout([bent]), bent.id);
@@ -194,4 +237,48 @@ test('layouts from before 0.4 expand as they always did', () => {
   const p = P.cleanPiece(old);
   assert.deepEqual({ ...p, id: 0 }, { ...old, id: 0 });
   assert.ok(expandLayout([p]).dominoes.every((d) => d.y === 0));
+});
+
+const withBall = () => [P.makePath([[-36, 13], [-24, 13]], st), P.makeBall(-23.35, 13.02, st.color), P.makePath([[-10, 6], [-9, 14], [-12, 22]], st), P.makeTower(-16, 13, st.color)];
+
+/** Runs to the end in slices of `slice()` seconds and returns the final poses and the trace. */
+function record(pieces, slice, budget) {
+  const built = expandLayout(pieces), packed = packScene(built), runner = createRunner(RAPIER, packed, pushes(pieces, built).map((i) => ({ i, dir: 1 })));
+  const trace = createTrace(built), start = startPoses(packed);
+  for (let k = 0; k < 6000; k++) { const out = runner.advance(slice(k), budget); trace.feed(out.poses); if (out.settled && out.time > 1) break; }
+  const now = Float32Array.from(runner.physics.now);
+  runner.dispose();
+  return { now, run: trace.finish(now, start) };
+}
+
+test('a ball takes the same path every time, whatever the frame rate, even when the device is too slow', () => {
+  const a = record(withBall(), () => 1 / 30);
+  assert.deepEqual(record(withBall(), () => 1 / 60).now, a.now);
+  assert.deepEqual(record(withBall(), (k) => 0.004 + (k % 7) * 0.005).now, a.now);
+  assert.deepEqual(record(withBall(), () => 1 / 60, 0).now, a.now);
+});
+
+test('pieces added away from the ball leave its path alone', () => {
+  const a = record(withBall(), () => 1 / 30).run, b = record([...withBall(), P.makePath([[20, 25], [30, 25]], st), P.makeMark([[-15, 13], [-14, 13]])], () => 1 / 30).run;
+  assert.deepEqual(b.balls, a.balls);
+});
+
+test('the trace follows the ball off the table and marks where it stopped', () => {
+  const { now, run } = record(withBall(), () => 1 / 30), n = expandLayout(withBall()).dominoes.length;
+  const path = run.paths.reduce((a, p) => (p.length > a.length ? p : a));
+  assert.ok(path[0][1] > 8 && path[path.length - 1][1] < 1);
+  const end = run.ends.find((e) => e.ball).at;
+  assert.ok(Math.hypot(end[0] - now[n * 7], end[2] - now[n * 7 + 2]) < 1e-6);
+  // A line that simply fell over is not worth a ghost.
+  assert.equal(record([P.makePath([[-8, 14], [8, 14]], st)], () => 1 / 30).run.dominoes.length, 0);
+});
+
+test('marks are never part of the physics, and survive a link and a move', async () => {
+  const mark = P.makeMark([[-20, 13], [0, 14]]), built = expandLayout([mark]);
+  assert.deepEqual([built.dominoes.length, built.boxes.length, built.balls.length, built.marks.length], [0, 0, 0, 2]);
+  assert.ok(built.marks[0].y > 8);
+  const back = (await decodeLayout(await encodeLayout({ pieces: [mark], shots: [], theme: '' }))).pieces[0];
+  assert.deepEqual(back.pts, mark.pts);
+  assert.deepEqual(P.movePiece(mark, 1, 2).pts, [[-19, 15], [1, 16]]);
+  assert.deepEqual(erase([mark], built, new Set()), [mark]);
 });

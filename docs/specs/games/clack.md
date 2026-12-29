@@ -1,6 +1,6 @@
 # Clack · 3D domino room
 
-> **Status:** v0.1 early version live (2026-12-28), open for playtesting. Decisions D-041 to D-043. Name is a working title.
+> **Status:** v0.4 live (2026-12-29), v0.1 first published (2026-12-28), open for playtesting. Decisions D-041 to D-043. Name is a working title.
 
 ## The idea
 
@@ -54,6 +54,6 @@ Measured on a cloud computer, not on a phone.
 ## Next
 
 1. Playtest findings from real devices.
-2. Lines that never stop in a tight scribble (about 7 in 10 random scribbles fall completely today).
+2. Tight scribbles still stop in about 1 of 3 (D-047).
 3. A size setting for buttons, icons and text, inside the game. All sizes are in `styles/app.css`.
 4. More tricks from the "not yet" list.

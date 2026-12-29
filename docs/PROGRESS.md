@@ -12,7 +12,7 @@
 - **Phase** — check touch interaction and sound on a phone (D-036).
 - **LoopSketch** — exact touch controls alongside Photo edges, Silhouette and Nepal (D-037, D-038). Physical phone camera capture still needs a check.
 - **Clack v0.1 (early)** — 3D domino room, live for playtesting at the user's request (D-041 to D-043). Tested in headless Chromium and Node only: sound by ear, touch feel, heat and frame rate on a real iPhone or iPad are open.
-- 204 tests passing (`npm test`).
+- 231 tests passing (`npm test`).
 - `README.md` + `start.command` for non-technical players.
 - **Live site:** https://anuragsubedi.github.io/panipuri-minigames/. GitHub Pages serves the **`live`** branch (release branch, D-025); every push publishes.
 
@@ -147,3 +147,9 @@ All seven apps share touch handling and a browser-zoom link in help. Phase and O
 
 - v0.3 published at the user's request. Their phone kept the old copy, so v0.3.1 adds self-updating (D-046). Tested in Chromium against a local server with ten-minute caching: reopening from cache, returning to an open page, mid-fall, a server stuck on the old page, and offline.
 - After changing anything Clack loads, run `node games/clack/tools/stamp.mjs`.
+
+### 2026-12-29 — Clack v0.4 (live with v0.3.1's self-update, at the user's request)
+
+- Tools for building by hand (D-047), the last fall as a ghost and guide dots (D-048), start card and messages no longer cover buttons, a deleted build can be brought back.
+- Checked by touch emulation in Chromium at 320 and 390 px wide, with stills at 740 × 360, 820 × 1180 and 1280 × 800. Not on a real iPhone.
+- Next candidates, user's order: tricks (levers, launchers, marbles, planks) and how players would design their own. Off for now: musical dominoes, video, challenges, more rooms.

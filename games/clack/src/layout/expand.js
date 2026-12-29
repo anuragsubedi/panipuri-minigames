@@ -18,16 +18,16 @@ import { stackOf, treeOf } from './stacks.js';
  *   (x, y, z) is the middle of its base; c2 is the face that ends up on top after it falls.
  */
 
-const EXPANDERS = { one: expandOne, path: expandPath, field: expandField, tower: expandTower, stack: expandStack, tree: expandTree, ball: expandBall };
+const EXPANDERS = { one: expandOne, path: expandPath, field: expandField, tower: expandTower, stack: expandStack, tree: expandTree, ball: expandBall, mark: expandMark };
 
 /** @returns an empty expansion that pieces can be added to */
 export function emptyScene() {
-  return { dominoes: [], boxes: [], balls: [], first: new Map(), skipped: 0, occ: createOccupancy() };
+  return { dominoes: [], boxes: [], balls: [], marks: [], first: new Map(), skipped: 0, occ: createOccupancy() };
 }
 
 /** Adds one piece. With `commit: false` the scene is left alone and only the new parts are returned. */
 export function addPiece(scene, piece, { commit = true } = {}) {
-  const part = { dominoes: [], boxes: [], balls: [], skipped: 0 };
+  const part = { dominoes: [], boxes: [], balls: [], marks: [], skipped: 0 };
   if (piece.type === 'field' || piece.type === 'tree' || piece.gone) part.gone = isGone(piece.gone);
   EXPANDERS[piece.type](piece, scene, part, Math.max(0, LIMITS.dominoes - scene.dominoes.length));
   if (commit) {
@@ -35,6 +35,7 @@ export function addPiece(scene, piece, { commit = true } = {}) {
     for (const d of part.dominoes) { scene.dominoes.push(d); scene.occ.add(d); }
     scene.boxes.push(...part.boxes);
     scene.balls.push(...part.balls);
+    scene.marks.push(...part.marks);
     scene.skipped += part.skipped;
   }
   return part;
@@ -164,9 +165,14 @@ function expandBall(piece, scene, part) {
   part.balls.push({ x: piece.x, y: groundAt(piece.x, piece.z) + piece.r, z: piece.z, r: piece.r, color: paletteHex(piece.color.a), piece: piece.id });
 }
 
+/** Guide dots. Nothing can touch them, so physics and overlaps never hear of them. */
+function expandMark(piece, scene, part) {
+  piece.pts.forEach(([x, z], k) => part.marks.push({ x, y: groundAt(x, z), z, k, piece: piece.id }));
+}
+
 /** Rough middle of a piece on the table, for the camera and the rotate/scale handles. */
 export function pieceCentre(piece) {
-  if (piece.type !== 'path') return [piece.x, piece.z];
+  if (!piece.pts) return [piece.x, piece.z];
   let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
   for (const [x, z] of piece.pts) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
   return [(x0 + x1) / 2, (z0 + z1) / 2];

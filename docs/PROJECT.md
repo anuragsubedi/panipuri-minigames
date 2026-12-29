@@ -136,6 +136,7 @@ Both are open-ended, with no rounds, scores or difficulty levels. No uploads, ac
 A sandbox, with no score or timer. Fill a furnished room with dominoes, push one, watch and listen.
 
 - **Two modes:** View (look, watch, topple, change nothing) and Sandbox (your own room, empty at first).
+- **Tools (0.4):** Select, Place, Draw, Erase, Shapes, with height, joins, bendable lines, guide dots and a ghost of the last fall.
 - **Build:** freehand lines that climb furniture and bridge each other, ready-made shapes, words, pictures, photos, walls, pyramids, blocks, towers, branching trees and balls. Repeat a line in a ring. Four finishes.
 - **Play:** real rigid-body physics, automatic film camera, the player's own camera positions, slow motion.
 - **Keep:** autosave and named builds on the device; share links that contain the whole build.
