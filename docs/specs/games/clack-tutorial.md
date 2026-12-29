@@ -21,7 +21,7 @@ Eight stages. Only the tools a stage needs are on screen, and each stage adds on
 | 1 | Push | Nothing. A line across the rug waits | Topple | The last domino falls |
 | 2 | One short | A gap of 1.5, which one domino fixes | Place: tap | The goal falls |
 | 3 | Join up | Two lines with a wide gap between | Draw: drag, green ring | The goal falls |
-| 4 | Round the back | The gap is hidden behind the sideboard | Slide, pinch, turn the view | The goal falls |
+| 4 | Look under | The gap is hidden under the low table | Slide, pinch, turn the view | The goal falls |
 | 5 | Save the tower | The line runs into a tower that must stay up | Erase | The goal falls **and** the tower stands |
 | 6 | Bend it | The line passes beside its goal | Select, drag a green dot | The goal falls |
 | 7 | Up and over | The goal is on the low table | Height, stairs | The goal on the table falls |
@@ -110,7 +110,7 @@ One new key, `panipuri:clack:learn` = `{ v: 1, done: ['push', 'one-short'], next
 ## Risks
 
 - **A good fix that fails.** Two devices should give the same fall, but that is unmeasured. Leave wide margins and never need exact placement.
-- **Stage 7 is the hardest to do by touch.** Stairs need room: going down takes about 1 unit for every 0.3 of height. Prototype 7 before the easy stages.
+- **Stage 7 is the hardest to do by touch.** Stairs need room: stairs drop about 0.3 per domino, and the low table is 8.4 high, so that is about 28 dominoes. The stool, at 6, is easier. Prototype 7 before the easy stages.
 - **First load.** The physics download is about 1.7 MB compressed, and stage 1 needs it at once. Start it while the player reads.
 - **Two hints at once.** The Sandbox's own first-step prompts must not follow straight after the tutorial.
 
