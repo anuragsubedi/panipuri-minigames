@@ -5,6 +5,7 @@
     "shared/js/components/round-badge.js",
     "shared/js/dom.js",
     "shared/js/format.js",
+    "shared/js/fresh.js",
     "shared/js/play-touch.js",
     "shared/js/plot.js",
     "shared/js/rng.js",

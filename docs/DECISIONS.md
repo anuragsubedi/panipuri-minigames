@@ -332,3 +332,13 @@ Keep branch Pages and .nojekyll (D-025). Static responses have no reliable Git r
 - One finger slides the room under the fingertip, as on a map. Pinch zooms, a twist turns about the fingers, and a Turn button does it with one thumb.
 - **Topple is one push** (user's decision: it must work like a real domino set). It lands on the domino the builder flagged, or the first one placed, and only physics carries it on. Pieces that don't touch are never started. After a stop, an arrow shows where the chain broke, and in Sandbox a tap pushes any domino. Ready-made builds may show several arrows, one for each push a person would give.
 - **Clear room** empties the sandbox in one tap. It is one undo step and never touches saved builds. Reset only stands dominoes back up.
+
+## D-046 · Clack updates itself
+
+- **Date** 2026-12-29
+- The user's phone kept showing the old version after v0.3 was published. GitHub Pages lets browsers reuse files for ten minutes and its headers can't be changed. File names never changed between versions, so nothing told an open or cached page to look again.
+- `index.html` now names one build and addresses every script and stylesheet by content (`?v=`, through an import map), so two versions never mix. `games/clack/tools/stamp.mjs` writes the versions, and a test fails when they are out of date. This is a hand-run stamp like `build-files.json`, not a build step. It narrows D-040's "changes need no stamp" for Clack and the four shared files it loads.
+- `shared/js/fresh.js` asks for the page again on load and whenever the player returns. A new build reloads the page, at most once per build in ten minutes. Clack refuses during a fall, a drag, an open panel, or when the room can't be saved, and otherwise carries the room, undo steps and camera across.
+- A module worker can't use the import map, so its files are checked against the page after each update. If they differ, physics runs on the page until the next load.
+- A service worker was rejected: a faulty one can trap players on an old version, which is the problem being solved.
+- Only Clack uses it for now. Another game needs the `build` line and versioned addresses in its own `index.html`, plus one listener if a reload could lose something. Browsers without import maps (before iOS 16.4) still play and still reload, without the guarantee against mixing.

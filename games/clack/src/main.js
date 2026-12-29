@@ -569,6 +569,16 @@ function snapStart(g) {
 document.addEventListener('visibilitychange', () => { if (document.hidden) clacks.pause(); else clacks.wake(); });
 addEventListener('pointerdown', () => clacks.wake(), { capture: true });
 
+/** A newer version is out. Save the room, or refuse while a reload would interrupt or lose something. */
+addEventListener('panipuri:update', (e) => {
+  if (!began) return; // Nothing has been touched yet, and the room is still in storage.
+  const falling = loading || (physics && !finished);
+  if (falling || stroke || grab || hud.opened) { e.preventDefault(); return; }
+  clearTimeout(saveTimer);
+  if (history.now.pieces.length && !store.saveCurrent(packLayout(history.now))) { e.preventDefault(); return; }
+  store.keepForUpdate({ mode, show: show && packLayout(show), past: history.past.slice(-20).map(packLayout), eye: cleanShot(rig.goal) });
+});
+
 addEventListener('keydown', (e) => {
   if (e.target.matches?.('input[type=text]') || e.altKey) return;
   const command = e.metaKey || e.ctrlKey, key = e.key.toLowerCase();
@@ -668,23 +678,33 @@ function count(dt) {
   frames = spent = worst = 0;
 }
 
+let began = false;
 async function begin() {
   setLevel(quality === 'auto' ? firstLevel() : quality);
   const linked = location.hash.startsWith('#b=') ? await decodeLayout(location.hash.slice(3)) : null;
   const mine = cleanLayout(store.loadCurrent());
   if (mine) history = startHistory(mine);
+  const kept = store.takeAfterUpdate(), past = Array.isArray(kept?.past) ? kept.past.map(cleanLayout).filter(Boolean) : [];
+  history = { ...history, past };
   if (linked?.pieces.length) {
     show = linked;
     window.history.replaceState(null, '', location.pathname + location.search);
+  } else if (kept) {
+    mode = kept.mode === 'sandbox' ? 'sandbox' : 'view';
+    show = mode === 'view' ? cleanLayout(kept.show) : null;
   } else if (prefs.mode === 'sandbox') mode = 'sandbox';
   else show = { pieces: PRESETS[0].make(), shots: [], theme: '' };
   rebuild();
   hud.builds(store.loadBuilds());
   refresh();
   if (layout().pieces.length) rig.cut(fitView()); else { visit('floor'); rig.cut(rig.goal); }
+  const eye = kept && !linked && cleanShot(kept.eye);
+  if (eye) rig.cut(eye);
+  if (kept) hud.say('Updated to the newest version');
   if (location.hash.startsWith('#b=')) hud.say('That link is damaged, so here’s a build to watch');
   else if (linked) hud.say('Someone built this for you. Tap Topple');
   requestAnimationFrame(frame);
+  began = true;
   (window.requestIdleCallback ?? ((f) => setTimeout(f, 300)))(() => loadPhysics().catch(() => {}));
 }
 begin();

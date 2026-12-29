@@ -2,8 +2,33 @@
 import { PHYSICS } from '../config.js';
 import { packScene, startPoses } from './world.js';
 
+/** What the worker loads. It can't see the page's import map, so it asks for these without a version. */
+const WORKER_FILES = ['./worker.js', './runner.js', './world.js', '../config.js', '../room.js', '../layout/math.js', '../../vendor/rapier.js'];
+const CHECKED = 'panipuri:clack:worker';
+
+/**
+ * After an update, refreshes the worker's files and makes sure they are the ones this page was built with.
+ * @returns {Promise<boolean>} false: they aren't, so run the physics on the page instead
+ */
+async function sameBuild() {
+  const build = document.querySelector('meta[name=build]')?.content;
+  try {
+    if (!build || !import.meta.resolve || !crypto.subtle || localStorage.getItem(CHECKED) === build) return true;
+    const same = await Promise.all(WORKER_FILES.map(async (file) => {
+      const wanted = import.meta.resolve(file).split('?v=')[1], url = new URL(file, import.meta.url);
+      if (!wanted) return true;
+      const digest = await crypto.subtle.digest('SHA-256', await (await fetch(url, { cache: 'no-cache' })).arrayBuffer());
+      return Array.from(new Uint8Array(digest, 0, 5), (b) => b.toString(16).padStart(2, '0')).join('') === wanted;
+    }));
+    if (!same.every(Boolean)) return false;
+    localStorage.setItem(CHECKED, build);
+  } catch { /* Offline or storage off: use what's here. */ }
+  return true;
+}
+
 /** A worker that behaves the same whether it is a real one or, where those fail, the page itself. */
-function openPort() {
+async function openPort() {
+  const same = await sameBuild();
   const local = async () => {
     const RAPIER = await import('../../vendor/rapier.js');
     await RAPIER.init();
@@ -22,6 +47,7 @@ function openPort() {
   return new Promise((resolve, reject) => {
     let worker;
     const fall = () => { worker?.terminate(); local().then(resolve, reject); };
+    if (!same) { fall(); return; }
     try { worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' }); } catch { fall(); return; }
     worker.onerror = fall;
     worker.onmessage = ({ data }) => { if (data.type === 'ready') { worker.onerror = null; resolve(worker); } else if (data.type === 'failed') fall(); };

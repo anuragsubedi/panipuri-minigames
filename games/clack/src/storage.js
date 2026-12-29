@@ -18,3 +18,9 @@ export const saveBuilds = (list) => write('builds', list.slice(0, 30));
 
 export const loadPrefs = () => { const p = read('prefs', {}); return p && typeof p === 'object' ? p : {}; };
 export const savePrefs = (prefs) => write('prefs', prefs);
+
+/** What an update would otherwise lose, kept for the one reload it causes. */
+export function keepForUpdate(value) { try { sessionStorage.setItem(KEY + 'resume', JSON.stringify(value)); } catch { /* Too big or off: only comforts are lost. */ } }
+export function takeAfterUpdate() {
+  try { const v = JSON.parse(sessionStorage.getItem(KEY + 'resume')); sessionStorage.removeItem(KEY + 'resume'); return v; } catch { return null; }
+}
