@@ -12,7 +12,7 @@ A collection of small, self-contained browser minigames built with **vanilla HTM
 | Orbit — gravity sandbox (toy) | `games/orbit/` | v0.1 shipped |
 | Phase — musical motion (toy) | `games/phase/` | in review |
 | LoopSketch — Fourier drawing (toy) | `games/loop-sketch/` | in review |
-| Clack — 3D domino room (toy) | `games/clack/` | v0.1 early version live; big builds next |
+| Clack — 3D domino room (toy) | `games/clack/` | v0.4.1 live; **parked** by the user. Tutorial next (`docs/specs/games/clack-tutorial.md`) |
 
 ## Who reads what
 

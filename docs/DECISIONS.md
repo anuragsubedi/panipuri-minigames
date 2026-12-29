@@ -371,3 +371,10 @@ Keep branch Pages and .nojekyll (D-025). Static responses have no reliable Git r
 - Two cases show no sign at all, so they don't wait for one: the first tap after returning to the page, and Topple once the context is 20 seconds old, always start a new one.
 - Every other try in a row asks for the default audio session, because "playback" may be refused while a call holds the speaker.
 - The cause on the user's own phone is inferred from their report. No real iPhone was available to test on.
+
+## D-050 · Clack is parked, and a tutorial comes first when it resumes
+
+- **Date** 2026-12-29
+- User's decision. A new player would be lost in the empty sandbox, so the next thing built for Clack is a set of stages that teach it. Each stage is a broken run to fix.
+- It opens on first launch with a Skip button, and never locks the sandbox. Forcing it was considered and dropped.
+- Stages, checks and open questions: `docs/specs/games/clack-tutorial.md`.
