@@ -14,6 +14,7 @@ Small, quick games you play in your web browser. Each one takes about a minute.
 | **Phase** | Six musical scenes. Change rhythms or release paired pendulums. |
 | **LoopSketch** | Trace photos locally and redraw them with Fourier circles. |
 | **Clack** | Not a game: a 3D room to fill with dominoes. Draw lines over tables and floor, add words, pictures and pyramids, then knock it all down. Early version. |
+| **Eddy** | Not a game: a slow music maker. Drop notes on turning rings, add echo and rain, throw in a pebble that plays by itself, and let it drift. Ten short lessons show how. Turn the sound on. |
 
 ---
 

@@ -1,12 +1,12 @@
 /** Moods (scales), chords and note names. Pure. Pitch classes are 0–11 from C; notes are MIDI numbers. */
 
-/** APPEND ONLY: links store the position in this list. `paths` are chord walks that suit the mood. */
+/** APPEND ONLY: links store the position in this list. `paths` are chord walks that suit the mood. `marks`: the degree that gives the mode its flavour, shown on its numeral. */
 export const MOODS = [
   { id: 'dark', name: 'Dark', theory: 'natural minor', steps: [0, 2, 3, 5, 7, 8, 10], paths: [[0], [0, 5], [0, 3, 5, 6]] },
   { id: 'warm', name: 'Warm', theory: 'Dorian', steps: [0, 2, 3, 5, 7, 9, 10], paths: [[0], [0, 3], [0, 1, 3, 2]] },
-  { id: 'dreamy', name: 'Dreamy', theory: 'Lydian', steps: [0, 2, 4, 6, 7, 9, 11], paths: [[0], [0, 1], [0, 1, 5, 4]] },
+  { id: 'dreamy', name: 'Dreamy', theory: 'Lydian', marks: { 3: '♯' }, steps: [0, 2, 4, 6, 7, 9, 11], paths: [[0], [0, 1], [0, 1, 5, 4]] },
   { id: 'open', name: 'Open', theory: 'major', steps: [0, 2, 4, 5, 7, 9, 11], paths: [[0], [0, 3], [0, 5, 3, 1]] },
-  { id: 'uneasy', name: 'Uneasy', theory: 'Phrygian', steps: [0, 1, 3, 5, 7, 8, 10], paths: [[0], [0, 1], [0, 1, 5, 3]] },
+  { id: 'uneasy', name: 'Uneasy', theory: 'Phrygian', marks: { 1: '♭' }, steps: [0, 1, 3, 5, 7, 8, 10], paths: [[0], [0, 1], [0, 1, 5, 3]] },
 ];
 export const moodOf = (id) => MOODS.find((m) => m.id === id) ?? MOODS[0];
 
@@ -46,7 +46,7 @@ export function chordName(mood, root, degree) {
   const numeral = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'][mod(degree, 7)];
   return {
     name: degreeName(mood, root, degree) + tail,
-    roman: (minor ? numeral.toLowerCase() : numeral) + (dim ? 'ø7' : minor ? '7' : tail),
+    roman: (moodOf(mood).marks?.[mod(degree, 7)] ?? '') + (minor ? numeral.toLowerCase() : numeral) + (dim ? 'ø7' : minor ? '7' : tail),
   };
 }
 

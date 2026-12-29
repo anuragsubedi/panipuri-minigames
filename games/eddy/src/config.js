@@ -24,7 +24,7 @@ export const SOUNDS = [
   { id: 'glass', name: 'Glass bell', kin: 'tune', base: 69, play: 'note', gain: 0.26, echo: 50 },
   { id: 'keys', name: 'Soft keys', kin: 'chord', base: 57, play: 'note', gain: 0.4, echo: 35 },
   { id: 'sub', name: 'Deep bass', kin: 'low', base: 29, play: 'note', gain: 0.4, echo: 0, bass: true },
-  { id: 'kick', name: 'Heartbeat', kin: 'low', base: 36, play: 'note', gain: 0.5, echo: 0, drum: true },
+  { id: 'kick', name: 'Heartbeat', kin: 'air', base: 36, play: 'note', gain: 0.5, echo: 0, drum: true },
   { id: 'tick', name: 'Tick', kin: 'air', base: 60, play: 'note', gain: 0.55, echo: 15, drum: true },
   { id: 'knock', name: 'Knock', kin: 'air', base: 60, play: 'note', gain: 0.5, echo: 55, drum: true },
 ];
@@ -49,7 +49,7 @@ export const AUDIO = {
 export const CLIP = { seconds: 24, tail: 4, rate: 44100 };
 
 export const VIEW = {
-  hub: 0.2, harmony: 22, maxBand: 54,
+  hub: 0.18, harmony: 20, maxBand: 54,
   /** Finger travel (px) that raises a note one place, and how long a hold is (ms). */
   pitchTravel: 11, hold: 420, slop: 9,
   /** The fog is soft, so it is drawn small and stretched. */

@@ -66,7 +66,7 @@ const app = {
   startLesson(i) {
     const level = LEVELS[i]; app.open(null); app.setPad(null); player.bend(1, 0);
     const before = app.piece; lesson = { index: i, level, history: startHistory(level.piece), seen: freshEyes(), done: -1 }; picture.forget(); player.changed(before); look(); refresh();
-    hud.hint(player.playing ? null : 'Press play in the middle', 6000);
+    hud.hint(player.playing ? null : PRESS);
   },
   leaveLesson() { const before = app.piece; lesson = null; app.setPad(null); picture.forget(); hud.show(null); hud.lesson(null); player.changed(before); look(); refresh(); },
   keepLesson() { const piece = app.piece; app.leaveLesson(); swap(piece); hud.hint('This is your piece now', 3000); },
@@ -101,7 +101,8 @@ function own() {
 }
 /** Replace the whole piece, as one step that can be undone. */
 function swap(piece) { const before = app.piece; history = change(history, piece); own(); picture.forget(); player.changed(before); look(); refresh(); }
-function start() { player.play(); refresh(); }
+const PRESS = 'Press play in the middle';
+function start() { player.play(); if (lesson) hud.hint(null); refresh(); }
 function refresh() {
   hud.update({ playing: player.playing, needsTap: player.needsTap, canUndo: active().past.length > 0, tools: lesson?.level.tools ?? null });
   if (player.needsTap) hud.hint('Tap to bring the sound back'); else if (refresh.lost) hud.hint(null); refresh.lost = player.needsTap;
@@ -117,7 +118,7 @@ function study() {
 async function stayAwake() {
   if (!player.playing) { lock?.release().catch(() => {}); lock = null; return; }
   if (lock || document.hidden) return;
-  lock = {  release: async () => {} };
+  lock = { release: async () => {} };
   try { lock = await navigator.wakeLock.request('screen'); lock.addEventListener('release', () => { lock = null; }); } catch { /* Not supported, or low power: the screen may dim. */ }
 }
 
@@ -163,7 +164,7 @@ listenTouch(hud.canvas, {
     if (pad) { padMove(p, true); return { kind: 'pad', free: true }; }
     const tick = player.now(), hit = hitPool(picture.pool, app.piece.rings, p.x, p.y, tick);
     const stone = app.piece.pebbles.find((q) => { const s = picture.pebbleSpot(q, tick); return Math.hypot(s.x - p.x, s.y - p.y) < 24; });
-    if (hit.kind === 'ring') touch = { active: hit.id };
+    if (hit.kind === 'ring') touch = { active: hit.id, tag: { text: soundOf(layerOf(app.piece, hit.id).sound).name, x: p.x, y: p.y } };
     return { ...hit, pebble: stone?.id };
   },
   tap(p, s) {
@@ -241,9 +242,9 @@ async function makeClip() {
 
 /* Picture */
 function measure() {
-  const b = hud.stage.getBoundingClientRect(); picture.resize(b.width, b.height); fog.resize(innerWidth, innerHeight); hud.hub(picture.layout(app.piece).hub);
+  const b = hud.water.getBoundingClientRect(); picture.resize(b.width, b.height); fog.resize(innerWidth, innerHeight); hud.hub(picture.layout(app.piece).hub);
 }
-new ResizeObserver(measure).observe(hud.stage); addEventListener('resize', measure);
+new ResizeObserver(measure).observe(hud.water); addEventListener('resize', measure);
 let last = 0, frames = 0, worst = 0;
 function frame(ms) {
   requestAnimationFrame(frame);
@@ -269,7 +270,7 @@ addEventListener('panipuri:update', (e) => { if (player.playing || lesson || tou
 
 look(); measure(); refresh(); requestAnimationFrame(frame);
 if (location.hash.includes('p=') && !visiting) hud.hint('That link is damaged or from a newer Eddy', 5000);
-else if (visiting) hud.hint('Someone shared this piece. Press play', 6000);
+else if (visiting) hud.hint('Someone shared this piece. Press play', 8000);
 else if (prefs.hints < 2) hud.hint(HINTS[prefs.hints], 0);
 // Work out the first notes now, so that the first tap answers at once.
 player.warm([...app.piece.rings.flatMap((r) => r.notes.flatMap((n) => pitches(app.piece, r, n.p, 0).map((midi) => ({ sound: r.sound, midi })))), ...SOUNDS.flatMap((s) => [0, 3, 7].map((d) => ({ sound: s.id, midi: s.base + d })))]);

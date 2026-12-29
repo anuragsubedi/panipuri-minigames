@@ -84,6 +84,9 @@ body {
 /* Pool */
 .middle { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .stage { position: relative; flex: 1; min-height: 0; }
+/* The strip below the water keeps tips and undo off the rings. */
+.water { position: absolute; inset: 0 0 54px; }
+.has-sheet .water, .is-pad .water { bottom: 0; }
 .pool { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; border-radius: 24px; cursor: pointer; }
 .pool:focus-visible { outline-offset: -4px; }
 .hub {
@@ -108,7 +111,8 @@ body {
 .hint {
   position: absolute;
   left: 50%;
-  bottom: 12px;
+  bottom: 6px;
+  width: max-content;
   max-width: calc(100% - 128px);
   transform: translateX(-50%);
   padding: 9px 16px;
@@ -140,7 +144,6 @@ body {
 .padbar { display: none; }
 .is-pad .stage { margin-bottom: 58px; }
 .is-pad .padbar { display: block; position: absolute; left: 14px; right: 14px; bottom: -52px; }
-.is-pad .hint { bottom: 60px; }
 
 /* Dock */
 .dock { position: relative; display: flex; justify-content: center; gap: 8px; padding: 6px 12px 10px; }
@@ -216,6 +219,7 @@ body {
 @media (min-width: 820px), (max-height: 520px) {
   .middle { flex-direction: row; }
   .sheet { width: min(380px, 44%); height: auto; margin: 4px 10px 4px 0; }
+  .has-sheet .water { bottom: 54px; }
   .card { align-self: center; width: min(560px, calc(100% - 20px)); }
 }
 @media (max-height: 520px) {
@@ -223,6 +227,9 @@ body {
   .dock__btn { min-height: 44px; flex-direction: row; gap: 7px; }
   .dock { padding-block: 2px 4px; }
   .top { padding-top: 0; }
+  /* Lying down there is room beside the pool instead. */
+  .water, .has-sheet .water { bottom: 0; }
+  .hint { left: 12px; bottom: auto; top: 12px; transform: none; max-width: 24%; }
   .card p { font-size: 14px; }
 }
 @media (prefers-reduced-motion: reduce) {

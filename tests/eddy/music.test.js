@@ -8,6 +8,7 @@ test('chords are named the way musicians write them', () => {
   assert.deepEqual(chordName('dark', 9, 1), { name: 'Bm7♭5', roman: 'iiø7' });
   assert.deepEqual(chordName('warm', 2, 3), { name: 'G7', roman: 'IV7' });
   assert.deepEqual(chordName('dreamy', 5, 1), { name: 'G7', roman: 'II7' });
+  assert.deepEqual(chordName('uneasy', 4, 1), { name: 'Fmaj7', roman: '♭IImaj7' });
   assert.equal(chordName('dark', 1, 0).name, 'C♯m7');
   assert.equal(chordName('open', 1, 0).name, 'D♭maj7');
 });

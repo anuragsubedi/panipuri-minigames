@@ -13,7 +13,7 @@ export function createHud(root, app) {
   const hint = el('p', { class: 'hint', attrs: { role: 'status' } }), say = el('p', { class: 'sr', attrs: { 'aria-live': 'polite' } });
   const undo = button('', () => app.undo(), { ic: 'undo', name: 'Undo', cls: 'undo' }), padBar = el('div', { class: 'padbar' });
   const edges = ['Bright', 'Calm', 'Ambient', 'Rhythmic'].map((t, i) => el('span', { class: `edge edge--${i}`, attrs: { 'aria-hidden': 'true' } }));
-  const stage = el('section', { class: 'stage', attrs: { 'aria-label': 'Pool' } }, [canvas, play, undo, hint, ...edges, padBar, say]);
+  const water = el('div', { class: 'water' }, [canvas, play, ...edges]), stage = el('section', { class: 'stage', attrs: { 'aria-label': 'Pool' } }, [water, undo, hint, padBar, say]);
   const sheet = el('section', { class: 'sheet', attrs: { hidden: '', 'aria-label': 'Controls' } }), card = el('section', { class: 'card', attrs: { hidden: '', 'aria-label': 'Lesson' } });
   const dock = Object.fromEntries(DOCK.map(([id, name]) => [id, button(name, () => app.dock(id), { ic: id, cls: 'dock__btn', pressed: false })]));
   const lessons = button('Lessons', () => app.open('lessons'), { cls: 'btn--top' }), share = button('', () => app.open('share'), { ic: 'share', name: 'Share', cls: 'btn--top btn--round' }), more = button('', () => app.open('more'), { ic: 'more', name: 'Pieces and settings', cls: 'btn--top btn--round' });
@@ -31,7 +31,7 @@ export function createHud(root, app) {
     if (key) sheet.querySelector(`[data-key="${CSS.escape(key)}"]`)?.focus({ preventScroll: true });
   }
   return {
-    fog, canvas, stage, sheet,
+    fog, canvas, water, sheet,
     get open() { return open; },
     show(name, extra) { open = name ? { name, extra } : null; drawSheet(); },
     redraw: drawSheet,
@@ -54,8 +54,8 @@ export function createHud(root, app) {
     lesson(l) {
       card.hidden = !l; if (!l) return;
       card.classList.toggle('is-won', l.won);
-      card.replaceChildren(el('div', { class: 'card__head' }, [el('h2', { text: l.level.title }), el('span', { class: 'marks', attrs: { role: 'img', 'aria-label': `${l.done} of ${l.of} done` } }, Array.from({ length: l.of }, (_, i) => el('i', { class: i < l.done ? 'is-on' : '' }))), button('', () => app.leaveLesson(), { ic: 'close', name: 'Leave the lessons', cls: 'btn--round' })]),
-        el('p', { text: l.won ? l.level.learned : l.level.goal, attrs: { role: 'status' } }), l.won && el('div', { class: 'row' }, [l.level.last ? button('Keep this piece', () => app.keepLesson(), { cls: 'btn--main' }) : button('Next', () => app.startLesson(l.index + 1), { cls: 'btn--main', ic: 'next' })]));
+      card.replaceChildren(...[el('div', { class: 'card__head' }, [el('h2', { text: l.level.title }), el('span', { class: 'marks', attrs: { role: 'img', 'aria-label': `${l.done} of ${l.of} done` } }, Array.from({ length: l.of }, (_, i) => el('i', { class: i < l.done ? 'is-on' : '' }))), button('', () => app.leaveLesson(), { ic: 'close', name: 'Leave the lessons', cls: 'btn--round' })]),
+        el('p', { text: l.won ? l.level.learned : l.level.goal, attrs: { role: 'status' } }), l.won && el('div', { class: 'row' }, [l.level.last ? button('Keep this piece', () => app.keepLesson(), { cls: 'btn--main' }) : button('Next', () => app.startLesson(l.index + 1), { cls: 'btn--main' })])].filter(Boolean));
     },
   };
 }

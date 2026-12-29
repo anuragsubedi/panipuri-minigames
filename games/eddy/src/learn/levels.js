@@ -34,7 +34,7 @@ export const LEVELS = [
     piece: make({ chords: [0, 1], hold: 1, tempo: 80, rings: [{ sound: 'swell', steps: 4, pace: 4, notes: n([0, 2]) }, { sound: 'drop', steps: 7, pace: 2, notes: n([0, 1], [2, 3], [4, 5]) }] }),
     check: (p, seen) => seen.moods.size,
     learned: 'A mood is a scale. Dark and Warm differ by a single note, the sixth, and it changes the whole room.' },
-  { id: 'pulse', title: 'A pulse and a push', goal: 'Put a heartbeat on all four steps of its ring. Then give the bass two notes, none of them on a heartbeat.', of: 2, tools: [],
+  { id: 'pulse', title: 'A pulse and a push', goal: 'The pale inner ring is a heartbeat. Fill all four of its steps. Then give the red bass ring two notes that never land on a beat.', of: 2, tools: [],
     piece: make({ x: 70, tempo: 108, rings: [{ sound: 'kick', steps: 4, pace: 4, notes: n([0, 3]) }, { sound: 'sub', steps: 8, pace: 2, level: 90, notes: n([0, 0]) }] }),
     check: (p) => { const kick = p.rings.find((r) => r.sound === 'kick'), sub = p.rings.find((r) => r.sound === 'sub'); return Number(kick?.notes.length === 4) + Number(sub?.notes.length >= 2 && sub.notes.every((q) => (q.s * sub.pace) % 4)); },
     learned: 'Four even beats are the floor. Bass that lands between them, on the offbeat, is what makes people move.' },

@@ -149,6 +149,17 @@ a.game-tile:hover {
     linear-gradient(#e9d9c0 0 58%, #a87548 58% 100%);
 }
 
+.game-tile__art--eddy {
+  background:
+    radial-gradient(circle at 50% 14%, #ffffff 0 4px, rgba(255, 166, 92, 0.5) 6px, transparent 16px),
+    radial-gradient(circle at 63% 62%, #74eccb 0 4px, rgba(116, 236, 203, 0.4) 6px, transparent 14px),
+    radial-gradient(circle at 41% 78%, #7e8cff 0 5px, rgba(126, 140, 255, 0.4) 7px, transparent 16px),
+    radial-gradient(circle at 50% 50%, #1c2c58 0 13px, transparent 14px 27px, rgba(116, 236, 203, 0.28) 28px 35px, transparent 36px 45px, rgba(255, 166, 92, 0.34) 46px 56px, transparent 57px),
+    radial-gradient(ellipse 60% 80% at 82% 90%, rgba(255, 105, 125, 0.45), transparent),
+    radial-gradient(ellipse 60% 90% at 12% 20%, rgba(74, 150, 160, 0.55), transparent),
+    #0d1834;
+}
+
 .hub__how {
   margin-top: 48px;
   color: var(--muted);

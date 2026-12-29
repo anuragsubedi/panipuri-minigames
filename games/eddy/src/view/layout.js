@@ -10,7 +10,7 @@ const mod = (n, m) => ((n % m) + m) % m;
 
 /** @returns {{cx, cy, R, rim, hub, gap, rings: {id, r, band}[]}} R: outer edge, rim: where the water ends */
 export function layoutPool(width, height, rings) {
-  const R = Math.max(60, Math.min(width, height) / 2 - 10), small = R < 130, harmony = small ? 14 : VIEW.harmony, rim = R - harmony, hub = Math.max(small ? 22 : 34, R * VIEW.hub);
+  const R = Math.max(60, Math.min(width, height) / 2 - 6), small = R < 130, harmony = small ? 14 : VIEW.harmony, rim = R - harmony, hub = Math.max(small ? 22 : 34, R * VIEW.hub);
   const inner = hub + 6, room = rim - 6 - inner, gap = room / Math.max(1, rings.length), band = Math.min(VIEW.maxBand, gap);
   return { cx: width / 2, cy: height / 2, R, rim, hub, gap, rings: inOrder(rings).map((ring, i) => ({ id: ring.id, r: inner + gap * (i + 1) - band / 2, band })) };
 }
