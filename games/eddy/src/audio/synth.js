@@ -45,12 +45,12 @@ const VOICES = {
   // The dub chord: detuned saws through a filter that snaps shut.
   stab: { rate: 32000, make: (m, r) => {
     const f = hz(m), t = sawTable(f, r, 1), a = reader(t, f * 0.9965, r, 0.1), b = reader(t, f * 1.0035, r, 0.6), c = reader(t, f / 2, r, 0.3), lp = lowpass(r, 1.6);
-    return make(1.5, r, (s) => lp(a() + b() + 0.35 * c(), 260 + 2300 * Math.exp(-s / 0.11) + f * 0.8) * Math.exp(-s / 0.34) * Math.min(1, s / 0.003));
+    return make(1.5, r, (s) => lp(a() + b() + 0.35 * c(), 420 + 6200 * Math.exp(-s / 0.13) + f * 1.6) * Math.exp(-s / 0.34) * Math.min(1, s / 0.003));
   } },
   // Slow pad: soft saws that open and close over seconds.
   swell: { rate: 24000, make: (m, r) => {
-    const f = hz(m), t = sawTable(f, r, 1.35), parts = [0.9955, 1, 1.0048].map((d, i) => reader(t, f * d, r, i * 0.37)), lp = lowpass(r, 0.8);
-    return make(7, r, (s) => lp(parts.reduce((v, p) => v + p(), 0), 420 + 900 * swell(s, 2.6) * Math.exp(-Math.max(0, s - 2.6) / 2.4)) * swell(s, 1.3) * Math.exp(-Math.max(0, s - 2.2) / 1.5));
+    const f = hz(m), t = sawTable(f, r, 1.15), parts = [0.9955, 1, 1.0048].map((d, i) => reader(t, f * d, r, i * 0.37)), lp = lowpass(r, 0.8);
+    return make(7, r, (s) => lp(parts.reduce((v, p) => v + p(), 0), 700 + 3600 * swell(s, 2.6) * Math.exp(-Math.max(0, s - 2.6) / 2.4)) * swell(s, 1.3) * Math.exp(-Math.max(0, s - 2.2) / 1.5));
   } },
   // Water drop: a sine that starts a little sharp.
   drop: { rate: 32000, make: (m, r) => {
@@ -66,15 +66,15 @@ const VOICES = {
     const f = hz(m);
     return make(2.4, r, (s) => (Math.sin(TAU * f * s + 0.9 * Math.exp(-s / 0.5) * Math.sin(TAU * f * s)) + 0.1 * Math.exp(-s / 0.05) * Math.sin(TAU * f * 7 * s)) * Math.exp(-s / 0.7) * Math.min(1, s / 0.004) * (1 + 0.1 * Math.sin(TAU * 4.6 * s)));
   } },
-  // Deep bass: a sine, plus a little of its octave so that phone speakers have something to play.
+  // Deep bass: a sine, plus its first few overtones, which are all a phone speaker can play.
   sub: { rate: 24000, make: (m, r) => {
     const f = hz(m);
-    return make(1.2, r, (s) => { const x = Math.sin(TAU * f * s) + 0.35 * Math.sin(TAU * f * 2 * s) * Math.exp(-s / 0.3) + 0.14 * Math.sin(TAU * f * 3 * s) * Math.exp(-s / 0.15); return Math.tanh(x * 1.2) * Math.exp(-s / 0.42) * Math.min(1, s / 0.008); });
+    return make(1.2, r, (s) => { const x = Math.sin(TAU * f * s) + 0.5 * Math.sin(TAU * f * 2 * s) * Math.exp(-s / 0.6) + 0.45 * Math.sin(TAU * f * 3 * s) * Math.exp(-s / 0.4) + 0.2 * Math.sin(TAU * f * 4 * s) * Math.exp(-s / 0.3); return Math.tanh(x * 1.2) * Math.exp(-s / 0.42) * Math.min(1, s / 0.008); });
   } },
   // Heartbeat: a kick heard through a wall.
   kick: { rate: 32000, drum: true, make: (m, r) => {
     let p = 0;
-    return make(0.5, r, (s) => { p += (45 + 85 * Math.exp(-s / 0.032)) / r; return Math.tanh(1.5 * Math.sin(TAU * p)) * Math.exp(-s / 0.14) * Math.min(1, s / 0.002) + 0.05 * Math.sin(TAU * 900 * s) * Math.exp(-s / 0.004); });
+    return make(0.5, r, (s) => { p += (48 + 190 * Math.exp(-s / 0.03)) / r; return Math.tanh(2.6 * Math.sin(TAU * p)) * Math.exp(-s / 0.14) * Math.min(1, s / 0.002) + 0.28 * Math.sin(TAU * 310 * s) * Math.exp(-s / 0.022); });
   } },
   // Tick: hiss, longer the higher it sits.
   tick: { rate: 44100, drum: true, make: (m, r) => {
@@ -122,7 +122,7 @@ export function airLoop(kind, rate, seconds = 9, side = 0) {
   // Single drops, or dust on a record.
   const specks = kind === 'rain' ? seconds * 16 : kind === 'tape' ? seconds * 5 : 0;
   for (let k = 0; k < specks; k++) {
-    const at = Math.floor(rng() * n), f = kind === 'rain' ? 900 + rng() * 2600 : 2500, len = kind === 'rain' ? 0.012 : 0.0012, g = (kind === 'rain' ? 0.3 : 0.5) * rng() ** 2;
+    const at = Math.floor(rng() * n), f = kind === 'rain' ? 900 + rng() * 2600 : 2500, len = kind === 'rain' ? 0.012 : 0.0012, g = (kind === 'rain' ? 0.3 : 0.3) * rng() ** 2;
     for (let i = 0; i < len * 5 * rate && at + i < total; i++) raw[at + i] += g * Math.sin((TAU * f * i) / rate) * Math.exp(-i / (len * rate));
   }
   const out = raw.slice(0, n);

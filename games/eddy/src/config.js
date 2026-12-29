@@ -18,15 +18,15 @@ export const TICKS_PER_BAR = 16;
  * base: lowest MIDI note. play: note, chord or run. kin: colour family. gain: balance between sounds.
  */
 export const SOUNDS = [
-  { id: 'stab', name: 'Dub chord', kin: 'chord', base: 50, play: 'chord', gain: 0.34, echo: 60 },
-  { id: 'swell', name: 'Slow pad', kin: 'pad', base: 48, play: 'chord', gain: 0.24, echo: 20 },
-  { id: 'drop', name: 'Water drop', kin: 'tune', base: 62, play: 'note', gain: 0.42, echo: 45 },
+  { id: 'stab', name: 'Dub chord', kin: 'chord', base: 50, play: 'chord', gain: 0.62, echo: 60 },
+  { id: 'swell', name: 'Slow pad', kin: 'pad', base: 48, play: 'chord', gain: 0.3, echo: 20 },
+  { id: 'drop', name: 'Water drop', kin: 'tune', base: 62, play: 'note', gain: 0.48, echo: 45 },
   { id: 'glass', name: 'Glass bell', kin: 'tune', base: 69, play: 'note', gain: 0.26, echo: 50 },
   { id: 'keys', name: 'Soft keys', kin: 'chord', base: 57, play: 'note', gain: 0.4, echo: 35 },
-  { id: 'sub', name: 'Deep bass', kin: 'low', base: 29, play: 'note', gain: 0.62, echo: 0, bass: true },
-  { id: 'kick', name: 'Heartbeat', kin: 'low', base: 36, play: 'note', gain: 0.85, echo: 0, drum: true },
-  { id: 'tick', name: 'Tick', kin: 'air', base: 60, play: 'note', gain: 0.24, echo: 15, drum: true },
-  { id: 'knock', name: 'Knock', kin: 'air', base: 60, play: 'note', gain: 0.36, echo: 55, drum: true },
+  { id: 'sub', name: 'Deep bass', kin: 'low', base: 29, play: 'note', gain: 0.4, echo: 0, bass: true },
+  { id: 'kick', name: 'Heartbeat', kin: 'low', base: 36, play: 'note', gain: 0.5, echo: 0, drum: true },
+  { id: 'tick', name: 'Tick', kin: 'air', base: 60, play: 'note', gain: 0.55, echo: 15, drum: true },
+  { id: 'knock', name: 'Knock', kin: 'air', base: 60, play: 'note', gain: 0.5, echo: 55, drum: true },
 ];
 export const PLAYS = ['note', 'chord', 'run'];
 /** APPEND ONLY, like SOUNDS. */

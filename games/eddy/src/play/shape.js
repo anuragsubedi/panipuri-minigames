@@ -27,8 +27,8 @@ export function shapeOf({ x, y, echo, space }, hour = 12) {
     duck: 0.55 * ramp(0.35, 0.9, r),
     // Five octaves of filter, with up to half an octave from the time of day.
     cutoff: Math.min(14000, 380 * 2 ** ((y / 100) * 5 + day * 0.9)),
-    echo: (echo / 100) ** 1.3 * 0.9, feedback: 0.25 + 0.52 * (echo / 100),
-    room: (space / 100) ** 1.4 * mix(1.15, 0.6, r),
+    echo: (echo / 100) ** 1.3 * 0.8, feedback: 0.25 + 0.52 * (echo / 100),
+    room: (space / 100) ** 1.4 * mix(0.62, 0.34, r),
   };
 }
 

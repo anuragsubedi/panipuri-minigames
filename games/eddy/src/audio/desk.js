@@ -28,7 +28,8 @@ export function createBank() {
 /** Layers with ids from here on aren't part of the piece: notes played by hand on the pad. */
 export const GUEST = 900;
 
-const SOFT = Float32Array.from({ length: 257 }, (_, i) => Math.tanh((i / 128 - 1) * 1.4) / Math.tanh(1.4));
+// Tape warmth. Quiet sound passes at exactly its own level: any gain here would build up in the echo's loop.
+const SOFT = Float32Array.from({ length: 257 }, (_, i) => Math.tanh((i / 128 - 1) * 1.2) / 1.2);
 
 export function createDesk(ctx, bank, { light = false } = {}) {
   const gain = (v, ...to) => { const g = ctx.createGain(); g.gain.value = v; to.forEach((n) => g.connect(n)); return g; };
@@ -39,7 +40,7 @@ export function createDesk(ctx, bank, { light = false } = {}) {
 
   const limit = ctx.createDynamicsCompressor();
   limit.threshold.value = -10; limit.knee.value = 8; limit.ratio.value = 12; limit.attack.value = 0.004; limit.release.value = 0.18;
-  const out = gain(0, ctx.destination), volume = gain(1, limit); limit.connect(out);
+  const out = gain(0, ctx.destination), volume = gain(0.9, limit); limit.connect(out);
   // Rumble no phone can play still costs loudness.
   const floor = filter('highpass', 28, 0.7, volume), duck = gain(1, floor), solid = gain(1, floor);
 
@@ -48,7 +49,7 @@ export function createDesk(ctx, bank, { light = false } = {}) {
 
   // Two delays that feed each other, so repeats cross from side to side. Every trip loses highs and lows.
   const echoIn = gain(1), pair = ctx.createChannelMerger(2), echoOut = gain(0.5, duck, roomIn);
-  const sides = [0, 1].map(() => { const d = ctx.createDelay(2), hp = filter('highpass', 190, 0.6), lp = filter('lowpass', 2100, 0.6), warm = ctx.createWaveShaper(), back = gain(0.5); warm.curve = SOFT; d.connect(hp); hp.connect(lp); lp.connect(warm); warm.connect(back); return { d, lp, warm, back }; });
+  const sides = [0, 1].map(() => { const d = ctx.createDelay(2), hp = filter('highpass', 140, 0.6), lp = filter('lowpass', 2100, 0.6), warm = ctx.createWaveShaper(), back = gain(0.5); warm.curve = SOFT; d.connect(hp); hp.connect(lp); lp.connect(warm); warm.connect(back); return { d, lp, warm, back }; });
   echoIn.connect(sides[0].d); sides[0].back.connect(sides[1].d); sides[1].back.connect(sides[0].d);
   sides.forEach((s, i) => s.warm.connect(pair, 0, i)); pair.connect(echoOut);
   // Worn tape: the echo's pitch wanders a little.
@@ -83,7 +84,7 @@ export function createDesk(ctx, bank, { light = false } = {}) {
     set(piece, next, tau = 0.08) {
       shape = next;
       const d = AUDIO.echoTicks / ticksPerSecond(piece.tempo);
-      sides.forEach((s, i) => { ease(s.d.delayTime, Math.min(1.9, d * (i ? 1.004 : 1)), 0.25); ease(s.back.gain, Math.min(0.88, shape.feedback + bend.feedback), tau); ease(s.lp.frequency, Math.min(9000, 1000 + shape.cutoff * 0.5) * bend.cutoff, tau); });
+      sides.forEach((s, i) => { ease(s.d.delayTime, Math.min(1.9, d * (i ? 1.004 : 1)), 0.25); ease(s.back.gain, Math.min(0.88, shape.feedback + bend.feedback), tau); ease(s.lp.frequency, Math.min(6000, 650 + shape.cutoff * 0.35) * bend.cutoff, tau); });
       ease(roomOut.gain, shape.room, tau); ease(echoOut.gain, shape.echo + bend.feedback, tau);
       const known = new Map([...piece.rings, ...piece.pebbles].map((l) => [l.id, l]));
       for (const s of strips.values()) {
