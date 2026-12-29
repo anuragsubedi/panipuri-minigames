@@ -13,7 +13,7 @@
 - **LoopSketch** — exact touch controls alongside Photo edges, Silhouette and Nepal (D-037, D-038). Physical phone camera capture still needs a check.
 - **Clack v0.1 (early)** — 3D domino room, live for playtesting at the user's request (D-041 to D-043). Tested in headless Chromium and Node only: sound by ear, touch feel, heat and frame rate on a real iPhone or iPad are open.
 - 241 tests passing (`npm test`).
-- **Eddy v0.1** — rings of slow music, on the branch `cloud/modest-gates-kggawm` (D-052 to D-058, spec `docs/specs/games/eddy.md`). Tested in headless Chromium with touch emulation and measured by script. **Never heard by a person, and never run on an iPhone or iPad.** Not published.
+- **Eddy v0.1** — rings of slow music, published to `live` on 2026-12-29 for the user's review (D-052 to D-058, spec `docs/specs/games/eddy.md`). Tested in headless Chromium with touch emulation and measured by script. **Never run on an iPhone or iPad; awaiting the user's review.**
 - `README.md` + `start.command` for non-technical players.
 - **Live site:** https://anuragsubedi.github.io/panipuri-minigames/. GitHub Pages serves the **`live`** branch (release branch, D-025); every push publishes.
 

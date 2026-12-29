@@ -1,6 +1,6 @@
 # Eddy
 
-> **Status:** v0.1 built 2026-12-29, waiting for the real-device check. Decisions: D-052 to D-058.
+> **Status:** v0.1 built 2026-12-29, live for review, real-device check pending. Decisions: D-052 to D-058.
 
 Build a slowly changing ambient or dub techno piece, then tend it.
 

@@ -13,7 +13,7 @@ A collection of small, self-contained browser minigames built with **vanilla HTM
 | Phase — musical motion (toy) | `games/phase/` | in review |
 | LoopSketch — Fourier drawing (toy) | `games/loop-sketch/` | in review |
 | Clack — 3D domino room (toy) | `games/clack/` | v0.1 early version live; big builds next |
-| Eddy — rings of slow music (toy) | `games/eddy/` | v0.1 on its branch, waiting for the user's real-device check |
+| Eddy — rings of slow music (toy) | `games/eddy/` | v0.1 live for the user's review; real-device check pending |
 
 ## Who reads what
 

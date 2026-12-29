@@ -45,7 +45,7 @@ Each idea is scored 1–5 on three axes (feasibility means feasible as vanilla J
 | 7 | [**Lost Lens**](games/lost-lens.md) | photo geo-guessing (Pin Drop pack) | 3 | 5 | 2 | **10** ⚠️ | +1 session code, +1–2 asset curation | game mode |
 | 8 | [**Blockyard**](games/blockyard.md) | voxel sandbox ("mini Minecraft") | 2 | 5 | 1 | **8** ⚠️ | 2–3 (three.js) / 4–6 (raw WebGL) | toy |
 
-**Unranked, built:** [**Eddy**](games/eddy.md) (toy; rings of slow music; v0.1 on its branch).
+**Unranked, built:** [**Eddy**](games/eddy.md) (toy; rings of slow music; v0.1 live, in review).
 
 **Unranked proposal:** [**Light Speed Roads**](games/light-speed-roads.md) (toy; country road networks lighting up at a configurable speed; Nepal pilot, then US, India, China). Added 2026-10-28, not yet scored or approved. It needs the critique in its §15 and a `D-0xx` residency decision before any build, and it proposes a Roads view for Nepal Atlas.
 
