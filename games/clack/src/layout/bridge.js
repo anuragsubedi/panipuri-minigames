@@ -7,15 +7,23 @@ import { createOccupancy, footprintsOverlap } from './occupancy.js';
  * Sets y on every spot: on top of whatever is below, with stairs up and down wherever that changes.
  * @param {{x, z, yaw, s, y}[]} spots  mutated: y, and `floor` (the surface height below)
  * @param {{near: Function}} occ       what is already built
- * @param {{bridge: boolean, spacing: number, climb: number}} o  climb: start this high and come down along the line
+ * @param {{bridge: boolean, spacing: number, climb: number}} o  climb: start this high and come down along the line;
+ *   join: 1 if the start meets another line, 2 if the end does, 3 for both. Those meet instead of climbing over
  */
-export function settleHeights(spots, occ, { bridge = true, spacing = 0.5, climb = 0 } = {}) {
+export function settleHeights(spots, occ, { bridge = true, spacing = 0.5, climb = 0, join = 0 } = {}) {
   const n = spots.length, k = Math.min(1, spacing / 0.5) ** 1.6; // tight lines need gentler stairs
   const need = new Float64Array(n);
   spots.forEach((d, i) => { d.floor = groundAt(d.x, d.z, d.s * 0.3); need[i] = d.floor; });
   if (climb) {
     const last = Math.max(1, n - 8);
     spots.forEach((d, i) => { need[i] = d.floor + Math.max(0, climb * (1 - i / last)); });
+  }
+  if (spots.some((d) => d.h > 0)) {
+    // Asked-for heights can only change as fast as stairs allow. Low places win, so ends meet what they join.
+    const want = spots.map((d) => d.h);
+    for (let i = 1; i < n; i++) want[i] = Math.min(want[i], want[i - 1] + BRIDGE.up * k * spots[i].s);
+    for (let i = n - 2; i >= 0; i--) want[i] = Math.min(want[i], want[i + 1] + BRIDGE.down * k * spots[i].s);
+    want.forEach((h, i) => { need[i] += h; });
   }
   const settle = () => {
     let y = -Infinity;
@@ -37,7 +45,8 @@ export function settleHeights(spots, occ, { bridge = true, spacing = 0.5, climb 
         if (d.y >= clear - 1e-6 || d.y + d.s * 1.1 < o.y - BRIDGE.deck) return;
         if (footprintsOverlap(d, o, 0.24)) up = Math.max(up, clear);
       };
-      occ.near(d.x, d.z, d.s, check);
+      const met = (join & 1 && i < 4 && spots[0]) || (join & 2 && i > n - 5 && spots[n - 1]) || null;
+      occ.near(d.x, d.z, d.s, met ? (o) => { if (Math.hypot(o.x - met.x, o.z - met.z) > 1.6 * o.s) check(o); } : check);
       own.near(d.x, d.z, d.s, (o) => { if (i - o.at > 6) check(o); });
       if (up <= need[i] + 1e-6) continue;
       changed = true;

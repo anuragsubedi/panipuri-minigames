@@ -1,5 +1,5 @@
 /** Layout ↔ short text for links and storage. Works in browsers and Node. */
-import { CAMERA } from '../config.js';
+import { BUILD, CAMERA } from '../config.js';
 import { clampX, clampZ } from '../room.js';
 import { clamp, round2 } from './math.js';
 import { cleanPiece } from './pieces.js';
@@ -9,7 +9,7 @@ const MAX_TEXT = 2_000_000;
 /** Checks a layout from outside (a link, storage) and rebuilds it from known fields only. */
 export function cleanLayout(raw) {
   if (!raw || typeof raw !== 'object' || !Array.isArray(raw.pieces)) return null;
-  const pieces = raw.pieces.slice(0, 400).map(cleanPiece).filter(Boolean);
+  const pieces = raw.pieces.slice(0, BUILD.pieces).map(cleanPiece).filter(Boolean);
   const shots = (Array.isArray(raw.shots) ? raw.shots : []).slice(0, CAMERA.maxShots).map(cleanShot).filter(Boolean);
   return { pieces, shots, theme: typeof raw.theme === 'string' ? raw.theme.slice(0, 20) : '' };
 }

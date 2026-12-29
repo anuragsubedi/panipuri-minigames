@@ -1,4 +1,4 @@
-/** What a finger may do in each mode. The one place that decides whether a touch can reach a build. Pure. */
+/** What a finger may do with each tool. The one place that decides whether a touch can reach a build. Pure. */
 
 /** The two halves of the game. View can look at anything and change nothing. */
 export const MODES = {
@@ -6,21 +6,32 @@ export const MODES = {
   sandbox: { name: 'Sandbox', icon: 'stack', about: 'Your own room' },
 };
 
+/** Sandbox tools. One is active at a time, and each uses a tap or a drag, so neither ever surprises. */
+export const TOOLS = {
+  select: { name: 'Select', icon: 'select', hint: 'Tap a piece to change it' },
+  place: { name: 'Place', icon: 'one', hint: 'Tap to add one domino' },
+  draw: { name: 'Draw', icon: 'draw', hint: 'Drag to draw a line' },
+  erase: { name: 'Erase', icon: 'erase', hint: 'Tap or rub dominoes away' },
+};
+
 /**
  * @param {string} mode 'view' or 'sandbox'
- * @param {{playing: boolean, drawing: boolean, picked: string | null, under: string | null}} now  under: the piece below the finger
- * @returns {'camera' | 'draw' | 'piece'} what dragging one finger does
+ * @param {{playing: boolean, tool: string, picked: string | null, under: string | null}} now  under: the piece below the finger
+ * @returns {'camera' | 'draw' | 'erase' | 'piece'} what dragging one finger does
  */
-export function dragDoes(mode, { playing, drawing, picked, under }) {
+export function dragDoes(mode, { playing, tool, picked, under }) {
   if (playing || mode !== 'sandbox') return 'camera';
-  if (drawing) return 'draw';
+  if (tool === 'draw' || tool === 'erase') return tool;
   // Only a piece that was picked first, so sliding the view across a build never carries it along.
-  return picked && under === picked ? 'piece' : 'camera';
+  return tool === 'select' && picked && under === picked ? 'piece' : 'camera';
 }
 
-/** @returns {'push' | 'pick' | 'nothing'} what a tap does. In View only the Topple button can knock anything over. */
-export function tapDoes(mode, { playing, drawing }) {
+/**
+ * In View only the Topple button can knock anything over.
+ * @returns {'push' | 'pick' | 'place' | 'shape' | 'remind' | 'nothing'} what a tap does; 'remind' says how the tool works
+ */
+export function tapDoes(mode, { playing, tool }) {
   if (mode !== 'sandbox') return 'nothing';
   if (playing) return 'push';
-  return drawing ? 'nothing' : 'pick';
+  return { select: 'pick', place: 'place', shape: 'shape', draw: 'remind' }[tool] ?? 'nothing';
 }

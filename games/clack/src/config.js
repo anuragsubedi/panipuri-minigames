@@ -18,8 +18,25 @@ export const PATH = {
   growRate: 1.045,
   maxScale: 7,
   minPoints: 2,
+  /** A drawn loop shorter than this has no room to climb over itself, so it is taken out. */
+  loop: 10,
+  /** Half-width of the average that steadies a drawn stroke. */
+  steady: 1,
   /** Half-width of the average that rounds corners, for a standard domino. */
   corner: 1.05,
+};
+
+/** Building by hand. */
+export const BUILD = {
+  /** Height above the floor or table, in dominoes. */
+  height: { min: 0, max: 12 },
+  /** How far a new domino or line end reaches for an old one to join. */
+  join: 1.4,
+  /** Longest hole the Fill button closes. */
+  gap: 12,
+  /** Dominoes between the handles of a picked line. */
+  handleEvery: 14,
+  pieces: 4000,
 };
 
 /** Stairs onto furniture, and bridges where one line crosses another. */

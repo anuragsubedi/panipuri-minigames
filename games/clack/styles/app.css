@@ -12,7 +12,7 @@
   --on-ink: #fffdf9;
   --go: #d9431e;
   --lift: 0 10px 30px -12px rgba(40, 24, 10, 0.45), 0 2px 6px rgba(40, 24, 10, 0.12);
-  --dock: 70px;
+  --dock: 64px;
   --safe-l: max(12px, env(safe-area-inset-left, 0px));
   --safe-r: max(12px, env(safe-area-inset-right, 0px));
   --safe-b: max(12px, env(safe-area-inset-bottom, 0px));
@@ -204,10 +204,29 @@ body {
   right: var(--safe-r);
   bottom: var(--safe-b);
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
-  align-items: center;
-  gap: 8px;
+  align-items: flex-end;
+  gap: 6px 8px;
   pointer-events: none;
+}
+
+/* Hints and the picked piece get a row of their own. */
+.docks::before {
+  content: '';
+  order: 1;
+  flex-basis: 100%;
+}
+
+.tools,
+.main,
+.dock--play {
+  order: 2;
+}
+
+.main {
+  display: flex;
+  gap: 8px;
 }
 
 /* What one finger does. Kept apart from the actions, so the mode is never in doubt. */
@@ -248,7 +267,7 @@ body {
   position: absolute;
   z-index: 2;
   left: var(--safe-l);
-  bottom: calc(var(--safe-b) + var(--dock) + 68px);
+  bottom: calc(var(--safe-b) + var(--dock) + 10px);
   display: grid;
   place-items: center;
   align-content: center;
@@ -284,8 +303,10 @@ body {
 
 .app:not([data-mode='play']) .dock--play,
 .app:not([data-mode='sandbox']) .dock--build,
+.app:not([data-mode='sandbox']) .tools,
+.app:not([data-mode='sandbox']) .sandbox-only,
+.app[data-mode='play'] .main,
 .app:not([data-mode='view']) .dock--view,
-.app[data-mode='play'] .modes,
 .app[data-mode='play'] .corner,
 .app[data-mode='view'] .corner > :nth-child(-n + 3):not(.count),
 .app:not([data-mode='play']) .tally {
@@ -316,6 +337,11 @@ body {
 
 .go:disabled {
   opacity: 0.45;
+}
+
+.go--fill {
+  min-height: 44px;
+  background: #1c7f4f;
 }
 
 .go--quiet {
@@ -359,7 +385,6 @@ body {
 /* Floating messages */
 
 .tally,
-.coach,
 .toast {
   position: absolute;
   left: 50%;
@@ -380,18 +405,9 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-.coach {
-  bottom: calc(var(--safe-b) + var(--dock) + 8px);
-  padding: 9px 16px;
-  border-radius: 999px;
-  background: var(--on);
-  color: var(--on-ink);
-  font-size: 14px;
-}
-
 .toast {
   z-index: 6;
-  top: calc(var(--safe-t) + 56px);
+  top: calc(var(--safe-t) + 106px);
   padding: 10px 16px;
   border-radius: 14px;
   background: var(--on);
@@ -405,23 +421,108 @@ body {
   opacity: 1;
 }
 
+/* What the tool in hand does, right above the tools */
+.bar,
 .picked {
-  position: absolute;
-  z-index: 2;
-  left: 50%;
-  bottom: calc(var(--safe-b) + var(--dock) + 4px);
-  transform: translateX(-50%);
-  display: flex;
-  padding: 3px;
+  pointer-events: auto;
   border-radius: 17px;
   background: var(--panel);
   box-shadow: var(--lift);
 }
 
-.picked:not([hidden]) ~ .coach,
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 50px;
+  padding: 3px 3px 3px 16px;
+}
+
+.bar__text {
+  flex: 1;
+  padding-right: 10px;
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.25;
+}
+
+.picked {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 4px;
+}
+
+.picked .bar__text {
+  padding: 6px 12px 2px;
+  font-size: 13px;
+  color: var(--panel-dim);
+}
+
+.picked__row {
+  display: flex;
+  gap: 6px;
+}
+
+.step {
+  display: flex;
+  align-items: center;
+  border-radius: 13px;
+  background: var(--press);
+}
+
+.step__value {
+  min-width: 62px;
+  text-align: center;
+  font-size: 13.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.grips {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.grip {
+  position: absolute;
+  left: -22px;
+  top: -22px;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: grab;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.grip::before {
+  content: '';
+  position: absolute;
+  inset: 11px;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: #1f9d61;
+  box-shadow: 0 1px 5px rgba(0, 0, 0, 0.5);
+}
+
+.grip[aria-pressed='true']::before {
+  inset: 7px;
+  background: var(--go);
+}
+
+.has-sheet .bar,
 .has-sheet .picked,
+.has-sheet .grips,
 .has-sheet .turner,
-.has-sheet .coach {
+.firsts:not([hidden]) ~ .docks .bar {
   display: none;
 }
 
@@ -448,7 +549,7 @@ body {
 
 .firsts__row {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 8px;
 }
 
@@ -481,12 +582,12 @@ body {
   position: absolute;
   z-index: 4;
   left: 50%;
-  bottom: calc(var(--safe-b) + var(--dock) + 2px);
+  bottom: calc(var(--safe-b) + var(--dock) + 6px);
   transform: translateX(-50%);
   display: flex;
   flex-direction: column;
   width: min(430px, calc(100% - var(--safe-l) - var(--safe-r)));
-  max-height: min(62dvh, 560px, calc(100dvh - var(--safe-b) - var(--dock) - var(--safe-t) - 60px));
+  max-height: min(66dvh, 600px, calc(100dvh - var(--safe-b) - var(--dock) - var(--safe-t) - 60px));
   border-radius: 22px;
   background: var(--panel);
   box-shadow: var(--lift);
@@ -528,6 +629,41 @@ body {
   font-size: 13.5px;
   line-height: 1.4;
   color: var(--panel-dim);
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+  gap: 8px;
+}
+
+.tile {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 6px 4px 8px;
+  border: 1px solid var(--panel-line);
+  border-radius: 14px;
+  background: none;
+  color: inherit;
+  font-size: 12.5px;
+  font-weight: 650;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.tile:active {
+  background: var(--press);
+}
+
+.tile__art {
+  width: 58px;
+  height: 58px;
+}
+
+.tile__art--icon {
+  display: grid;
+  place-items: center;
 }
 
 .chips {
@@ -640,6 +776,14 @@ body {
   cursor: pointer;
 }
 
+.item--gone {
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+  padding-left: 10px;
+  color: var(--panel-dim);
+}
+
 .swatches {
   display: grid;
   grid-template-columns: repeat(10, 1fr);
@@ -730,27 +874,19 @@ body {
 
 /* Narrow phones */
 @media (max-width: 560px) {
-  :root {
-    --dock: 126px;
-  }
-
-  .docks {
-    flex-direction: column;
-    gap: 6px;
-  }
-
-  .modes {
+  .main,
+  .bar,
+  .tools {
     width: 100%;
   }
 
+  .main {
+    gap: 6px;
+  }
+
   .mode {
-    flex: 1;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    gap: 8px;
-    min-height: 46px;
-    font-size: 14px;
+    min-width: 58px;
+    padding: 0 4px;
   }
 
   .topbar .topbar__how,
@@ -761,7 +897,7 @@ body {
   }
 
   .dock:not(.dock--play) {
-    width: 100%;
+    flex: 1;
     justify-content: space-between;
   }
 
@@ -781,37 +917,40 @@ body {
     width: 100%;
   }
 
-  .dock--play .seg:first-child {
+  .dock--play .seg:first-child,
+  .go--fill {
     grid-column: 1 / -1;
+  }
+
+  .firsts__row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
 @media (max-width: 380px) {
   .tool--named {
+    min-width: 40px;
     font-size: 11px;
   }
 
-  .dock--build .go .icon {
+  .mode {
+    min-width: 50px;
+    font-size: 11px;
+  }
+
+  .main .go .icon {
     display: none;
   }
 
-  .dock--build .go {
+  .main .go {
     padding: 0 9px;
     margin-left: 2px;
     font-size: 14px;
-  }
-
-  .dock--build .tool--named {
-    min-width: 40px;
   }
 }
 
 /* Phones held sideways: sheets move to the side so the table stays in view. */
 @media (orientation: landscape) and (max-height: 540px) {
-  :root {
-    --dock: 58px;
-  }
-
   .mode {
     min-height: 44px;
     min-width: 54px;
@@ -889,5 +1028,12 @@ body {
 
 .has-keyboard .docks,
 .has-keyboard .turner {
+  display: none;
+}
+
+/* The first-step card needs the room, and turning an empty floor can wait. */
+.firsts:not([hidden]) ~ .turner,
+.app:has(.firsts:not([hidden])) .turner,
+.app:has(.firsts:not([hidden])) .bar {
   display: none;
 }

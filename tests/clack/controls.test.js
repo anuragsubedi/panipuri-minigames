@@ -13,19 +13,25 @@ import { landing } from '../../games/clack/src/room.js';
 const PHONE = { width: 390, height: 760, fov: 60 };
 
 test('view can never reach a build or start a fall', () => {
-  for (const playing of [true, false]) for (const drawing of [true, false]) for (const picked of [null, 'p1']) for (const under of [null, 'p1', 'p2']) {
-    assert.equal(dragDoes('view', { playing, drawing, picked, under }), 'camera');
-    assert.equal(tapDoes('view', { playing, drawing }), 'nothing');
+  for (const playing of [true, false]) for (const tool of ['select', 'place', 'draw', 'erase', 'shape']) for (const picked of [null, 'p1']) for (const under of [null, 'p1', 'p2']) {
+    assert.equal(dragDoes('view', { playing, tool, picked, under }), 'camera');
+    assert.equal(tapDoes('view', { playing, tool }), 'nothing');
   }
 });
 
 test('in the sandbox only the build that was picked first is carried', () => {
-  const now = (picked, under) => dragDoes('sandbox', { playing: false, drawing: false, picked, under });
+  const now = (picked, under) => dragDoes('sandbox', { playing: false, tool: 'select', picked, under });
   assert.deepEqual([now(null, 'a'), now('a', 'b'), now('a', null), now('a', 'a')], ['camera', 'camera', 'camera', 'piece']);
 });
 
 test('nothing edits while dominoes fall', () => {
-  for (const mode of Object.keys(MODES)) assert.equal(dragDoes(mode, { playing: true, drawing: true, picked: 'a', under: 'a' }), 'camera');
+  for (const mode of Object.keys(MODES)) assert.equal(dragDoes(mode, { playing: true, tool: 'draw', picked: 'a', under: 'a' }), 'camera');
+});
+
+test('taps and drags never do the same job', () => {
+  const now = { playing: false, picked: null, under: 'a' };
+  assert.deepEqual(['select', 'place', 'draw', 'erase'].map((tool) => [dragDoes('sandbox', { ...now, tool }), tapDoes('sandbox', { ...now, tool })]),
+    [['camera', 'pick'], ['camera', 'place'], ['draw', 'remind'], ['erase', 'nothing']]);
 });
 
 const st = P.DEFAULT_STYLE;

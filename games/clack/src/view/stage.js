@@ -41,9 +41,11 @@ export function createStage(canvas) {
   balls.count = 0; balls.frustumCulled = false; balls.castShadow = balls.receiveShadow = true;
   scene.add(balls);
 
-  const marks = new Group(), startMarks = new Group(), shotMarks = new Group();
+  const marks = new Group(), startMarks = new Group(), joinMarks = new Group(), shotMarks = new Group();
   scene.add(marks);
   marks.add(startMarks, shotMarks);
+  scene.add(joinMarks);
+  const joinInk = new MeshBasicMaterial({ color: '#1f9d61', toneMapped: false, depthTest: false });
   const accent = new MeshBasicMaterial({ color: '#e8552f', toneMapped: false });
   const point = new ConeGeometry(0.2, 0.42, 20).rotateX(Math.PI), hoop = new RingGeometry(0.42, 0.52, 40).rotateX(-Math.PI / 2);
 
@@ -93,6 +95,14 @@ export function createStage(canvas) {
       const list = part?.dominoes ?? [];
       ghosts.show(list.length > 1600 ? list.filter((_, i) => i % Math.ceil(list.length / 1600) === 0) : list);
       blocks.ghost(part?.boxes ?? []);
+    },
+
+    /** Makes dominoes vanish until the next `show`. */
+    hide(indexes) { for (const i of indexes) dominoes.place(i, 0, -9, 0, 0, 0, 0, 1, 1e-4); dominoes.flush(); stale = true; },
+    /** Rings round the line ends that a stroke is about to join. */
+    markJoins(list) {
+      while (joinMarks.children.length < list.length) joinMarks.add(new Mesh(hoop, joinInk));
+      joinMarks.children.forEach((g, i) => { const e = list[i]; g.visible = Boolean(e); if (e) { g.position.set(e.x, e.y + 0.07, e.z); g.scale.setScalar(Math.max(1.5, camera.position.distanceTo(g.position) / 16)); } });
     },
 
     /** Lights up the dominoes for which test(domino) is true. */
@@ -168,9 +178,10 @@ export function createStage(canvas) {
       return t > 0 ? { x: o.x + d.x * t, z: o.z + d.z * t } : null;
     },
     /** Index of the domino under a screen point, with a little slack for fingertips, or -1. */
-    pick(px, py, list, poses, slack = 16) {
+    pick(px, py, list, poses, slack = 16, skip = null) {
       let best = -1, bestDepth = Infinity, bestMiss = slack;
       for (let i = 0; i < list.length; i++) {
+        if (skip?.has(i)) continue;
         const k = i * 7, s = list[i].s;
         if (poses) p.set(poses[k], poses[k + 1], poses[k + 2]); else p.set(list[i].x, startCentreY(list[i]), list[i].z);
         const depth = p.distanceTo(camera.position);
