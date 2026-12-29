@@ -6,16 +6,19 @@ import { MODES, TOOLS, dragDoes, tapDoes } from './input/modes.js';
 import { listen } from './input/pointer.js';
 import { cleanLayout, cleanShot, decodeLayout, encodeLayout, packLayout } from './layout/codec.js';
 import { addPiece, expandLayout, finishScene } from './layout/expand.js';
-import { bend, erase, fillGap, handlesOf, heightIn, joinLine, lift, looseEnds, placeOne, raise, reachFloor } from './layout/edits.js';
+import { bend, erase, fillGap, handlesOf, heightIn, joinLine, lift, looseEnds, placeOne, putBack, raise, reachFloor } from './layout/edits.js';
 import { amend, record, redo, startHistory, undo } from './layout/history.js';
 import { clamp, headingOf, rotate } from './layout/math.js';
 import { steady } from './layout/path.js';
 import * as P from './layout/pieces.js';
 import { pushAt, pushes, stoppedAt, surprise } from './layout/start.js';
 import { PRESETS } from './layout/presets.js';
+import { cleanProgress, nextStage } from './learn/check.js';
+import { createLesson, fixFor, mayTouch, starsLit, starsOf, verdict } from './learn/lesson.js';
+import { MINE, STAGES } from './learn/stages.js';
 import { loadPhysics, startRun } from './physics/client.js';
 import { createTrace } from './physics/trace.js';
-import { PLACES, ROOM, RUG, clampX, clampZ, furnitureAt, groundAt, landing } from './room.js';
+import { PLACES, ROOM, RUG, clampX, clampZ, furnitureAt, groundAt, landing, rayToSolid } from './room.js';
 import * as store from './storage.js';
 import { fitPage } from './ui/fit-page.js';
 import { createHud } from './ui/hud.js';
@@ -45,9 +48,15 @@ let tapped = -1, broke = -1;
 let stroke = null, grab = null, rub = null, grip = null, dots = null, learned = Boolean(prefs.learned);
 /** The last Sandbox run: while it is under way, once it is over, and whether to show it. */
 let trace = null, echo = null, echoOn = true;
-const layout = () => (mode === 'view' && show ? show : history.now);
+/** The tutorial stage being played. It has a history of its own, so the sandbox's is never touched. */
+let lesson = null;
+const LESSONS = STAGES.map((s) => s.id);
+let progress = cleanProgress(store.loadLearn(), LESSONS);
+const building = () => mode === 'sandbox' || mode === 'learn';
+const layout = () => (lesson ? lesson.history.now : mode === 'view' && show ? show : history.now);
 
 const hud = createHud(root, {
+  learn: { stage: (k) => openLesson(k), skip: skipLesson, next: () => (lesson.k + 1 < STAGES.length ? openLesson(lesson.k + 1) : endLessons()), retry: () => reset(), sandbox: () => leaveLesson('sandbox'), watch: () => { show = { pieces: PRESETS[0].make(), shots: [], theme: '' }; leaveLesson('view'); } },
   mode(id) { if (id !== mode) { if (id === 'view' && history.now.pieces.length) show = null; setMode(id); if (layout().pieces.length) hud.say(MODES[id].about); } },
   tool: (id) => setTool(id), draw: () => setTool('draw'), here() { putShape(null); }, height: stepHeight, handle, fill, done: () => select(null),
   mine() { show = null; setMode(mode, true); },
@@ -92,7 +101,7 @@ const hud = createHud(root, {
     hud.builds(store.loadBuilds(), { at: i, name: gone.name, undo() { const list = store.loadBuilds(); list.splice(Math.min(i, list.length), 0, gone); if (!store.saveBuilds(list)) hud.say('This browser is out of storage'); hud.builds(store.loadBuilds()); } });
   },
   share, clear() { if (layout().pieces.length) { setTool('select'); change({ pieces: [], shots: [] }); hud.say('A blank room. Undo brings it all back'); } },
-});
+}, STAGES);
 let stage;
 try { stage = createStage(hud.surface); } catch (e) {
   // No 3D graphics here, e.g. switched off in the browser's settings. Say so instead of showing an empty page.
@@ -129,9 +138,9 @@ function showBuilt() {
 const showMarks = (more = [], skip = null) => stage.dots([...built.marks.filter((d) => !skip?.has(d)).map((d) => (d.piece === selected ? { ...d, lit: true } : d)), ...more]);
 
 function change(part, { keep = false } = {}) {
-  if (mode !== 'sandbox') return; // View changes nothing, whoever asks
-  const next = { ...layout(), ...part };
-  history = keep ? amend(history, next) : record(history, next);
+  if (!building()) return; // View changes nothing, whoever asks
+  const next = { ...layout(), ...part }, put = keep ? amend : record;
+  if (lesson) lesson.history = put(lesson.history, next); else history = put(history, next);
   rebuild();
   refresh();
   remember();
@@ -139,13 +148,14 @@ function change(part, { keep = false } = {}) {
 
 let saveTimer = 0;
 function remember() {
+  if (lesson) return; // The tutorial never writes over the player's own room
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => store.saveCurrent(packLayout(history.now)), 400);
 }
 
 function step(way) {
-  if (physics || mode !== 'sandbox') return;
-  history = way(history);
+  if (physics || !building()) return;
+  if (lesson) lesson.history = way(lesson.history); else history = way(history);
   rebuild(); refresh(); remember();
 }
 
@@ -219,15 +229,15 @@ function add(kind, id) {
 // ————— Tools
 
 function setTool(next) {
-  if (mode !== 'sandbox' || loading) return;
+  if (!building() || loading || (lesson && !lesson.stage.tools.includes(next))) return;
   // Picking up a tool is reason enough to stand everything back up, right where the camera is.
   if (physics || rising) { leavePlay(); rebuild(); }
   tool = next; armed = null; grip = null;
   hud.close();
   stage.ghost(null);
-  select(null);
+  select(next === 'select' ? lesson?.made.free?.[0] ?? null : null);
   // One domino at a time needs a closer look than a whole room gives.
-  if (next === 'place' && rig.goal.distance > 17) rig.aim({ distance: 14 });
+  if (next === 'place' && !lesson && rig.goal.distance > 17) rig.aim({ distance: 14 });
 }
 
 /** Where a finger points, with the tabletop or floor raised to the height in use. */
@@ -262,7 +272,8 @@ function placeAt(x, y) {
 function rubAt(x, y) {
   if (Math.hypot(x - rub.x, y - rub.y) < 5) return;
   Object.assign(rub, { x, y });
-  const i = stage.pick(x, y, built.dominoes, undefined, 13, rub.gone);
+  let i = stage.pick(x, y, built.dominoes, undefined, 13, rub.gone);
+  if (lesson && i >= 0 && !mayTouch(lesson, pieceOf(built.dominoes[i].piece), 'erase')) i = -1;
   const mark = i < 0 ? markAt(x, y, rub.marks) : null;
   if (mark) { rub.marks.add(mark); showMarks([], rub.marks); return; }
   if (i >= 0) { rub.gone.add(i); stage.hide([i]); clacks.place(built.dominoes[i].m); return; }
@@ -304,7 +315,7 @@ const mineOf = (id) => built.dominoes.filter((d) => d.piece === id);
 /** The grab points of the picked line. */
 let points = [];
 function holdPoints() {
-  const p = mode === 'sandbox' && !physics && tool === 'select' ? pieceOf(selected) : null;
+  const p = building() && !physics && tool === 'select' ? pieceOf(selected) : null;
   points = p?.type === 'path' ? handlesOf(mineOf(p.id)) : [];
   if (grip !== null && !points[grip]) grip = null;
 }
@@ -334,11 +345,11 @@ function handle(k, phase, x, y) {
     stage.ghost(addPiece(grab.rest, next, { commit: false }));
     return;
   }
-  const { next, id } = grab;
+  const { next } = grab;
   grab = null;
   stage.ghost(null); stage.markJoins([]);
   if (phase === 'cancel') return;
-  if (next) change({ pieces: layout().pieces.map((q) => (q.id === id ? next : q)) });
+  if (next) change({ pieces: putBack(layout().pieces, next) });
   else { grip = grip === k ? null : k; refresh(); }
 }
 
@@ -450,11 +461,12 @@ function outline(list, balls = []) {
 /** Lens and the parts of the screen that controls cover. */
 function lens() {
   const { height } = stage.size;
-  return { aspect: stage.camera.aspect, fov: stage.camera.fov, top: 64 / height, bottom: (hud.covered() + 16) / height };
+  return { aspect: stage.camera.aspect, fov: stage.camera.fov, top: (lesson ? 116 : 64) / height, bottom: (hud.covered() + 16) / height };
 }
 const ANYWHERE = Array.from({ length: 24 }, (_, i) => (i * Math.PI) / 12 + 0.13);
 /** Prefers the angle that shows the build largest, without peeking at the hidden side of a picture. */
 function fitView(options = {}) {
+  if (lesson) return framePoints(outline(built.dominoes, built.balls), { ...lens(), margin: 1.17, pitch: lesson.stage.look.pitch, yaws: [stage.camera.aspect < 1 ? lesson.stage.look.tall ?? lesson.stage.look.yaw : lesson.stage.look.yaw], ...options });
   const pictures = physics ? [] : layout().pieces.filter((p) => p.type === 'field');
   const fair = ANYWHERE.filter((yaw) => pictures.every((p) => Math.cos(yaw - p.rot) > -0.05));
   // From the front, where the room is open; pictures that read from elsewhere win.
@@ -486,14 +498,17 @@ function pictureFrames() {
 async function topple() {
   if (physics || rising || loading || !built.dominoes.length) return;
   clacks.unlock(true);
+  if (lesson) view = 'auto';
   hud.close();
   const first = pushes(layout().pieces, built).map((index) => ({ index, dir: 1 }));
+  const scene = built;
   loading = true; refresh();
   let run = null;
   // Physics is the big download, so the first run may have to wait for it.
   try { run = await startRun(built, first.map((s) => ({ i: s.index, dir: s.dir }))); } catch { hud.say('Physics didn’t load. Check your connection and try again'); }
   loading = false;
-  if (!run || physics) { refresh(); return; }
+  // Another room or stage may have been opened while it loaded.
+  if (!run || physics || built !== scene) { if (run && built !== scene) run.dispose(); refresh(); return; }
   select(null);
   physics = run;
   trace = mode === 'sandbox' ? Object.assign(createTrace(built), { pieces: layout().pieces }) : null;
@@ -502,7 +517,8 @@ async function topple() {
   const d = built.dominoes[first[0]?.index ?? 0];
   director.reset({ x: d.x, y: d.y, z: d.z, yaw: d.yaw, s: d.s });
   topple.frames = pictureFrames();
-  learned = true; savePrefs(); refresh();
+  if (lesson) lesson.result = null; else learned = true;
+  savePrefs(); refresh();
 }
 
 function reset() {
@@ -516,6 +532,7 @@ function reset() {
   holdPoints();
   clacks.hush();
   rolled.clear();
+  if (lesson) { lesson.result = null; view = 'auto'; pickFree(); }
   rig.aim(fitView());
   refresh();
 }
@@ -585,6 +602,7 @@ function advance(dt) {
   if (fell.length) topple.last = built.dominoes[fell[fell.length - 1].i].piece;
 
   const done = physics.settled && physics.count > 0;
+  if (lesson && (fell.length || done)) judgeLesson(done);
   if (done && !finished) {
     finished = true;
     broke = physics.count < physics.n ? stoppedAt(built.dominoes, physics.toppled, topple.spot) : -1;
@@ -697,7 +715,7 @@ listen(hud.surface, {
     // Quick taps with a tool in hand are work, not a double tap.
     if (does === 'place') { placeAt(x, y); return; }
     if (does === 'shape') { const g = stage.surface(x, y); if (g) putShape(g); return; }
-    if (does === 'mark' || (mode === 'sandbox' && tool === 'erase' && !physics)) return; // Done when the finger lifted
+    if (does === 'mark' || (building() && tool === 'erase' && !physics)) return; // Done when the finger lifted
     const now = performance.now(), again = now - lastTap.at < 330 && Math.hypot(x - lastTap.x, y - lastTap.y) < 30;
     lastTap = { at: again ? 0 : now, x, y };
     if (again) { const g = stage.surface(x, y); if (g) goNear(g); return; }
@@ -707,6 +725,7 @@ listen(hud.surface, {
       if (i >= 0 && !physics.toppled[i]) { physics.push(i, facing(i)); finished = false; broke = -1; refresh(); }
       return;
     }
+    if (does === 'pick' && lesson) { const p = pieceOf(pickAny(x, y)); if (mayTouch(lesson, p, 'select')) select(p.id); return; }
     if (does === 'pick') { const i = stage.pick(x, y, built.dominoes); select(pickAny(x, y)); tapped = i; refresh(); }
   },
   turn: turnView,
@@ -843,11 +862,13 @@ setInterval(() => { if (!document.hidden) clacks.watch(); }, 500);
 /** A newer version is out. Save the room, or refuse while a reload would interrupt or lose something. */
 addEventListener('panipuri:update', (e) => {
   if (!began) return; // Nothing has been touched yet, and the room is still in storage.
+  // A stage half solved can wait for its update; an untouched one opens again by itself.
+  if (lesson && (lesson.result || lesson.history.past.length)) { e.preventDefault(); return; }
   const falling = loading || (physics && !finished);
   if (falling || stroke || grab || rub || dots || hud.opened) { e.preventDefault(); return; }
   clearTimeout(saveTimer);
   if (history.now.pieces.length && !store.saveCurrent(packLayout(history.now))) { e.preventDefault(); return; }
-  store.keepForUpdate({ mode, show: show && packLayout(show), past: history.past.slice(-20).map(packLayout), eye: cleanShot(rig.goal) });
+  store.keepForUpdate({ mode: lesson?.away.prefs.mode ?? mode, stage: lesson?.stage.id, show: show && packLayout(show), past: history.past.slice(-20).map(packLayout), eye: lesson ? null : cleanShot(rig.goal) });
 });
 
 addEventListener('keydown', (e) => {
@@ -856,21 +877,95 @@ addEventListener('keydown', (e) => {
   if (command && key === 'z') { e.preventDefault(); step(e.shiftKey ? redo : undo); return; }
   if (command && key === 'y') { e.preventDefault(); step(redo); return; }
   if (command) return;
-  if (e.key === 'Escape') { if (hud.opened) hud.close(); else if (physics) reset(); else if (tool !== 'select' || !selected) setTool('select'); else select(null); return; }
+  if (e.key === 'Escape') { if (hud.opened) hud.close(); else if (physics) reset(); else if (lesson) return; else if (tool !== 'select' || !selected) setTool('select'); else select(null); return; }
   if (e.target !== document.body && e.target !== hud.surface) return;
   const orbit = { ArrowLeft: [-0.12, 0], ArrowRight: [0.12, 0], ArrowUp: [0, 0.08], ArrowDown: [0, -0.08] }[e.key];
-  if (orbit) { e.preventDefault(); takeOver(); rig.orbit(...orbit); } else if (e.key === ' ') { e.preventDefault(); if (!e.repeat && (physics || mode === 'sandbox')) (physics ? reset : topple)(); }
+  if (orbit) { e.preventDefault(); takeOver(); rig.orbit(...orbit); } else if (e.key === ' ') { e.preventDefault(); if (!e.repeat && (physics || building())) (physics ? reset : topple)(); }
   else if (e.key === '+' || e.key === '=') { takeOver(); rig.zoom(0.88); } else if (e.key === '-') { takeOver(); rig.zoom(1.14); }
-  else if (physics) return;
+  else if (physics || lesson) return;
   else if (key === 'v') setMode(mode === 'view' ? 'sandbox' : 'view'); else if (key === 'f') rig.aim(fitView());
   else if (mode !== 'sandbox') return;
   else if ({ s: 1, p: 1, d: 1, x: 1 }[key]) setTool({ s: 'select', p: 'place', d: 'draw', x: 'erase' }[key]);
   else if (e.key === 'Delete' || e.key === 'Backspace') remove(); else if (key === 'q') edit((p) => P.turnPiece(p, -Math.PI / 12)); else if (key === 'e') edit((p) => P.turnPiece(p, Math.PI / 12));
 });
 
+// ————— Tutorial
+
+/** Opens a stage. What the player had in hand is put away first and comes back when they leave. */
+function openLesson(k) {
+  if (k > nextStage(progress, LESSONS) || !STAGES[k]) return;
+  const away = lesson?.away ?? { prefs: { view, joins, mode }, style, height, repeat, speed, mood };
+  leavePlay();
+  hud.close();
+  lesson = Object.assign(createLesson(k), { away, stars: [], spot: null });
+  mode = 'learn'; view = 'auto'; joins = true; style = MINE; height = 0; repeat = 1; speed = 1; mood = null;
+  selected = null; grip = null; armed = null; tool = lesson.stage.tools[0] ?? 'select';
+  rebuild();
+  lesson.stars = starsOf(lesson, built);
+  pickFree(); refresh();
+  // Drift in from a little further back
+  const to = fitView();
+  rig.cut(calm ? to : { ...to, distance: to.distance * 1.25, yaw: to.yaw + 0.3 });
+  rig.aim(to);
+  loadPhysics().catch(() => {});
+}
+const pickFree = () => { if (tool === 'select') select(lesson.made.free?.[0] ?? null); style = MINE; };
+
+/** Back to where the player was, or to `to`. Their room, tools and undo steps are as they left them. */
+function leaveLesson(to) {
+  const { prefs: was, ...rest } = lesson.away;
+  leavePlay();
+  lesson = null;
+  ({ view, joins } = was);
+  ({ style, height, repeat, speed } = rest);
+  hud.learn.stars([]); hud.learn.finger(null);
+  setMode(to ?? was.mode, true);
+  mood = rest.mood;
+}
+function skipLesson() {
+  progress = { ...progress, skipped: true };
+  store.saveLearn(progress);
+  leaveLesson();
+}
+function endLessons() { reset(); rising = null; showBuilt(); lesson.result = 'end'; refresh(); }
+
+function judgeLesson(settled) {
+  if (lesson.result) return;
+  const result = verdict(lesson, built, physics.toppled, settled);
+  if (!result) return;
+  lesson.result = result;
+  if (result === 'won') {
+    progress = cleanProgress({ ...progress, done: [...progress.done, lesson.stage.id] }, LESSONS);
+    store.saveLearn(progress);
+  } else lesson.misses++;
+  // The arrow is worked out just after this, once the run has settled.
+  lesson.spot = result === 'missed' ? topple.spot : null;
+  refresh();
+}
+
+/** Stars over the goals, and a finger that plays the fix until the player starts on it. */
+function guide(t) {
+  const lit = physics ? starsLit(lesson, built, physics.toppled) : new Set(), hide = Boolean(rising) || lesson.result === 'end';
+  hud.learn.stars(hide ? [] : lesson.stars.map((s) => ({ ...stage.toScreen(s.x, s.y + 0.8, s.z), kind: s.kind, lit: lit.has(s.id) })));
+  const fix = fixFor(lesson, lesson.spot), busy = physics || rising || lesson.result || stroke || rub || grab || lesson.history.past.length || hud.opened;
+  const [ex, ey, ez] = rig.eye, behind = Boolean(fix?.hidden) && rayToSolid([ex, ey, ez], [fix.from[0] - ex, 0.5 - ey, fix.from[1] - ez], 1) !== Infinity;
+  root.toggleAttribute('data-look', !busy && behind);
+  if (!fix || busy || behind) { hud.learn.finger(null); return; }
+  const on = ([x, z]) => stage.toScreen(x, groundAt(x, z) + 0.4, z), a = on(fix.from), b = fix.to ? on(fix.to) : a;
+  // Touch, drag, lift, wait
+  const u = calm ? 0.5 : (t % 2.6) / 2.6, go = clamp((u - 0.2) / 0.5, 0, 1), k = go * go * (3 - 2 * go);
+  hud.learn.finger({ x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, down: u > 0.12 && u < 0.78, behind: a.behind || b.behind });
+}
+
+document.getElementById('tutorial').addEventListener('click', () => {
+  if (hud.opened === 'learn') { hud.close(); return; }
+  const k = nextStage(progress, LESSONS);
+  if (lesson || k >= STAGES.length) hud.open('learn'); else openLesson(k);
+});
+
 // ————— Screen
 
-function savePrefs() { store.savePrefs({ view, sound, learned, quality, stats, mode, joins }); }
+function savePrefs() { store.savePrefs({ view, joins, mode, ...lesson?.away.prefs, sound, learned, quality, stats }); }
 
 function refresh() {
   const now = layout(), playing = Boolean(physics);
@@ -880,7 +975,9 @@ function refresh() {
     playing, count: built.dominoes.length, mode, tool, armed: Boolean(armed), showing: Boolean(show), first: mode === 'sandbox' && !playing && tool === 'select' && !some,
     height: grip !== null ? pointHeight() : p ? set : height, canRaise: p ? set !== null : ['place', 'draw', 'shape'].includes(tool), grip, joins,
     fill: Boolean(playing && gapLine()), echo: showEcho(), echoOn,
-    canUndo: !playing && history.past.length > 0, canRedo: !playing && history.future.length > 0,
+    canUndo: !playing && (lesson?.history ?? history).past.length > 0, canRedo: !playing && (lesson?.history ?? history).future.length > 0,
+    stages: { k: lesson?.k, open: nextStage(progress, LESSONS), done: progress.done },
+    learn: lesson && { k: lesson.k, done: progress.done, text: lesson.stage.text, tools: lesson.stage.tools, result: lesson.result, ready: !playing && (!lesson.stage.tools.length || lesson.history.past.length > 0) },
     loading, view, speed, sound, theme: themeNow(), quality, stats, repeat, style, shots: now.shots.length, hint,
     selected: pieceOf(selected), selectedStarts: tapped >= 0 && pushes(now.pieces, built).includes(tapped),
   });
@@ -931,6 +1028,7 @@ function frame(t) {
   stage.markStart(starts, calm ? 0 : t / 1000);
   stage.showMarks(!physics || broke >= 0);
   coast(dt);
+  if (lesson) guide(t / 1000);
   hud.handles(points.map((h) => stage.toScreen(h.x, h.y + h.s * 0.5, h.z)), grip);
   // Under a finger the view must not lag; moves it makes by itself glide.
   rig.update(dt, held || glide ? CAMERA.halfLife.held : physics && view !== 'free' ? CAMERA.halfLife.follow : stroke || grab ? CAMERA.halfLife.build : 0.09);
@@ -972,6 +1070,9 @@ async function begin() {
   const eye = kept && !linked && cleanShot(kept.eye);
   if (eye) rig.cut(eye);
   if (kept) hud.say('Updated to the newest version');
+  // Someone new starts with the tutorial. A room, a saved build, a past topple, the Sandbox or a shared link says they aren't.
+  const again = LESSONS.indexOf(kept?.stage), fresh = !linked && !kept && !mine && !learned && prefs.mode !== 'sandbox' && !store.loadBuilds().length && !progress.skipped;
+  if (again >= 0) openLesson(again); else if (fresh && nextStage(progress, LESSONS) < STAGES.length) openLesson(nextStage(progress, LESSONS));
   if (location.hash.startsWith('#b=')) hud.say('That link is damaged, so here’s a build to watch');
   else if (linked) hud.say('Someone built this for you. Tap Topple');
   requestAnimationFrame(frame);
@@ -981,4 +1082,4 @@ async function begin() {
 begin();
 
 // For tests and tinkering in the console.
-window.clack = { get layout() { return layout(); }, get built() { return built; }, get mine() { return history.now; }, get starts() { return pushes(layout().pieces, built); }, get state() { return { count: built.dominoes.length, down: physics?.count ?? 0, awake: physics?.awake ?? 0, playing: Boolean(physics), finished, time: physics?.time ?? 0, view, pieces: layout().pieces.length, selected, mode, tool, height, grip, points, echo, rig: rig.view, sharp, level, bodies: physics?.bodies ?? 0, ms: physics?.ms ?? 0 }; }, stage, look: (v) => rig.cut(v), get physics() { return physics; } };
+window.clack = { get lesson() { return lesson; }, get layout() { return layout(); }, get built() { return built; }, get mine() { return history.now; }, get starts() { return pushes(layout().pieces, built); }, get state() { return { count: built.dominoes.length, down: physics?.count ?? 0, awake: physics?.awake ?? 0, playing: Boolean(physics), finished, time: physics?.time ?? 0, view, pieces: layout().pieces.length, selected, mode, tool, height, grip, points, echo, rig: rig.view, sharp, level, bodies: physics?.bodies ?? 0, ms: physics?.ms ?? 0 }; }, stage, look: (v) => rig.cut(v), get physics() { return physics; } };

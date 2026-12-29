@@ -53,7 +53,7 @@ Measured on a cloud computer, not on a phone.
 
 ## Next
 
-**Parked 2026-12-29.** When work resumes, the tutorial comes first: [`clack-tutorial.md`](clack-tutorial.md), which also lists everything else that is parked.
+v0.5 adds a tutorial: [`clack-tutorial.md`](clack-tutorial.md), which also lists what is parked.
 
 1. Playtest findings from real devices.
 2. Tight scribbles still stop in about 1 of 3 (D-047).

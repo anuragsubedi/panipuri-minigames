@@ -15,15 +15,16 @@ export const TOOLS = {
 };
 
 /**
- * @param {string} mode 'view' or 'sandbox'
+ * @param {string} mode 'view', 'sandbox', or 'learn' for the tutorial
  * @param {{playing: boolean, tool: string, picked: string | null, under: string | null}} now  under: the piece below the finger
  * @returns {'camera' | 'draw' | 'erase' | 'mark' | 'piece'} what dragging one finger does
  */
 export function dragDoes(mode, { playing, tool, picked, under }) {
-  if (playing || mode !== 'sandbox') return 'camera';
+  if (playing || mode === 'view') return 'camera';
   if (tool === 'draw' || tool === 'erase' || tool === 'mark') return tool;
   // Only a piece that was picked first, so sliding the view across a build never carries it along.
-  return tool === 'select' && picked && under === picked ? 'piece' : 'camera';
+  // The tutorial's lines bend but stay put.
+  return mode === 'sandbox' && tool === 'select' && picked && under === picked ? 'piece' : 'camera';
 }
 
 /**
@@ -31,7 +32,8 @@ export function dragDoes(mode, { playing, tool, picked, under }) {
  * @returns {'push' | 'pick' | 'place' | 'shape' | 'mark' | 'remind' | 'nothing'} what a tap does; 'remind' says how the tool works
  */
 export function tapDoes(mode, { playing, tool }) {
-  if (mode !== 'sandbox') return 'nothing';
-  if (playing) return 'push';
+  if (mode === 'view') return 'nothing';
+  // A stage is won with one push, so later ones are off there.
+  if (playing) return mode === 'learn' ? 'nothing' : 'push';
   return { select: 'pick', place: 'place', shape: 'shape', mark: 'mark', draw: 'remind' }[tool] ?? 'nothing';
 }

@@ -19,6 +19,10 @@ export const saveBuilds = (list) => write('builds', list.slice(0, 30));
 export const loadPrefs = () => { const p = read('prefs', {}); return p && typeof p === 'object' ? p : {}; };
 export const savePrefs = (prefs) => write('prefs', prefs);
 
+/** Tutorial progress, kept apart from everything the player built. */
+export const loadLearn = () => read('learn', null);
+export const saveLearn = (progress) => write('learn', progress);
+
 /** What an update would otherwise lose, kept for the one reload it causes. */
 export function keepForUpdate(value) { try { sessionStorage.setItem(KEY + 'resume', JSON.stringify(value)); } catch { /* Too big or off: only comforts are lost. */ } }
 export function takeAfterUpdate() {

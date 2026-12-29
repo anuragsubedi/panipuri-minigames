@@ -104,3 +104,10 @@ test('text boxes are at least 16px and the page forbids zooming', () => {
   assert.ok(+/\.field \{[^}]*font-size: (\d+)px/.exec(css)[1] >= 16);
   assert.match(html, /minimum-scale=1, maximum-scale=1/);
 });
+
+test('in the tutorial tools work, but lines stay put and nothing can be pushed twice', () => {
+  const now = { playing: false, picked: 'a', under: 'a' };
+  assert.deepEqual(['select', 'place', 'draw', 'erase'].map((tool) => [dragDoes('learn', { ...now, tool }), tapDoes('learn', { ...now, tool })]), [['camera', 'pick'], ['camera', 'place'], ['draw', 'remind'], ['erase', 'nothing']]);
+  assert.equal(dragDoes('learn', { ...now, playing: true, tool: 'draw' }), 'camera');
+  assert.equal(tapDoes('learn', { playing: true, tool: 'select' }), 'nothing');
+});

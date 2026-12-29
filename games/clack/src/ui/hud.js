@@ -13,6 +13,7 @@ import { MODES, TOOLS } from '../input/modes.js';
 import * as P from '../layout/pieces.js';
 import { drawThumb } from './thumbs.js';
 import { icon } from './icons.js';
+import { createLearn } from './learn.js';
 
 const VIEW_NAMES = { auto: 'Auto', chase: 'Chase', top: 'Above', free: 'Free' };
 const SCHEME_NAMES = { solid: 'One', stripe: 'Stripes', fade: 'Fade', rainbow: 'Rainbow' };
@@ -50,7 +51,7 @@ function stepper(name, less, more, change) {
 }
 const heightText = (h) => `Height ${Math.round(h * 10) / 10}`;
 
-export function createHud(root, on) {
+export function createHud(root, on, stages) {
   const surface = el('canvas', { class: 'view', attrs: { tabindex: '0', role: 'application', 'aria-label': 'Room full of dominoes. Arrow keys turn the view, plus and minus zoom, Space topples.' } });
   const toast = el('p', { class: 'toast', attrs: { role: 'status', 'aria-live': 'polite' } });
   const count = el('span', { class: 'count' });
@@ -61,7 +62,7 @@ export function createHud(root, on) {
   const modeButtons = Object.fromEntries(Object.entries(MODES).map(([id, m]) => [id, el('button', { class: 'mode', attrs: { type: 'button' }, on: { click: () => on.mode(id) } }, [icon(m.icon), el('span', { text: m.name })])]));
   const modes = el('div', { class: 'modes', attrs: { role: 'group', 'aria-label': 'Mode' } }, Object.values(modeButtons));
   const topple = () => el('button', { class: 'go', attrs: { type: 'button' }, on: { click: on.topple } }, [icon('tip'), el('span', { text: 'Topple' })]);
-  const goes = [topple(), topple()];
+  const goes = [topple(), topple(), topple()];
   const remix = labelled('Edit a copy', 'remix', on.remix);
   const toolButtons = Object.fromEntries(Object.entries(TOOLS).map(([id, t]) => [id, labelled(t.name, t.icon, () => on.tool(id))]));
   const shapes = labelled('Shapes', 'add', () => open('add'));
@@ -211,10 +212,15 @@ export function createHud(root, on) {
   const statsRow = toggle('Show numbers', 'Frames per second and domino counts, for feedback', on.stats);
   const qualities = choice('Graphics', [['auto', 'Auto'], ['low', 'Light'], ['medium', 'Medium'], ['high', 'Full']], on.quality);
   menuSheet.lastChild.insertBefore(el('div', { class: 'group' }, [el('h3', { text: 'Graphics' }), qualities.node, statsRow.node]), menuSheet.lastChild.lastChild);
-  const sheets = { places: placesSheet, builds: buildsSheet, add: addSheet, style: styleSheet, shots: shotSheet, menu: menuSheet };
-  const docks = el('div', { class: 'docks' }, [bar, picked, tools, el('div', { class: 'main' }, [modes, viewDock, buildDock]), playDock]);
+  // The tutorial has its own dock: only the tools a stage needs
+  const learn = createLearn(stages, on.learn);
+  const learnUndo = button('Undo', 'undo', on.undo), learnTools = Object.fromEntries(Object.entries(TOOLS).map(([id, t]) => [id, labelled(t.name, t.icon, () => on.tool(id))]));
+  const learnDock = el('div', { class: 'dock dock--learn' }, [learnUndo, ...Object.values(learnTools), goes[2]]);
+  const learnSheet = sheet('Tutorial', [learn.list]);
+  const sheets = { learn: learnSheet, places: placesSheet, builds: buildsSheet, add: addSheet, style: styleSheet, shots: shotSheet, menu: menuSheet };
+  const docks = el('div', { class: 'docks' }, [bar, picked, tools, el('div', { class: 'main' }, [modes, viewDock, buildDock]), learnDock, playDock]);
   const stats = el('pre', { class: 'stats', attrs: { 'aria-hidden': 'true', hidden: '' } });
-  root.append(surface, top, aside, tally, stats, grips, toast, turner, firstSteps, docks, ...Object.values(sheets));
+  root.append(surface, top, aside, tally, stats, grips, toast, turner, firstSteps, ...learn.nodes, docks, ...Object.values(sheets));
 
   // Everything else keeps clear of the docks, however many rows they need.
   new ResizeObserver(() => root.style.setProperty('--dock', `${docks.offsetHeight}px`)).observe(docks);
@@ -267,6 +273,7 @@ export function createHud(root, on) {
       while (dots.length < spots.length) { dots.push(dot(dots.length)); grips.append(dots[dots.length - 1]); }
       dots.forEach((b, i) => { const q = spots[i]; b.hidden = !q || q.behind; if (q) { b.style.transform = `translate(${q.x.toFixed(1)}px, ${q.y.toFixed(1)}px)`; press(b, i === chosen); } });
     },
+    learn,
     tally(text) { if (tally.textContent !== text) tally.textContent = text; },
     stats(text) { stats.textContent = text; },
     /** @param {object} s everything the controls show */
@@ -280,6 +287,14 @@ export function createHud(root, on) {
       press(shapes, s.tool === 'shape' || s.tool === 'mark');
       root.dataset.tool = s.tool;
       root.toggleAttribute('data-tools', s.mode === 'sandbox');
+      root.toggleAttribute('data-learn', Boolean(s.learn));
+      learn.tiles(s.stages);
+      if (s.learn) {
+        learnUndo.hidden = !s.learn.tools.length; learnUndo.disabled = !s.canUndo;
+        for (const [id, b] of Object.entries(learnTools)) { b.hidden = !s.learn.tools.includes(id); press(b, s.tool === id); }
+        goes[2].toggleAttribute('data-ready', s.learn.ready);
+        learn.update(s.learn);
+      }
       fill.hidden = !s.fill;
       for (const go of goes) { go.disabled = !s.count || s.loading; go.lastChild.textContent = s.loading ? 'Loading…' : 'Topple'; }
       firstSteps.hidden = !s.first;
@@ -288,7 +303,7 @@ export function createHud(root, on) {
       echo.hidden = !s.echo.any; press(echo, s.echoOn); echo.lastChild.textContent = s.echo.stale ? 'Old fall' : 'Last fall'; echo.title = s.echo.stale ? 'The build has changed since this fall' : 'Show where things landed';
       remix.lastChild.textContent = s.showing ? 'Edit a copy' : 'Edit';
       views.set(s.view); speeds.set(s.speed);
-      picked.hidden = s.playing || !s.selected;
+      picked.hidden = s.playing || !s.selected || Boolean(s.learn);
       bar.hidden = s.playing || s.mode !== 'sandbox' || Boolean(s.selected) || (!s.hint && !s.canRaise);
       says.textContent = s.hint; here.hidden = !s.armed;
       height.node.hidden = !s.canRaise; height.set(heightText(s.height ?? 0));

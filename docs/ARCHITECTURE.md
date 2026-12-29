@@ -330,4 +330,5 @@ On expanding “What’s new & build ID”, shared/js/build-info.js revalidates 
 - `src/physics/`: `world.js` (Rapier, streaming, knocks) → `runner.js` (time to steps) → `worker.js`, with `client.js` on the page. `runner.js` runs unchanged in Node tests.
 - `src/view/`: `dominoes.js` draws 13-unit squares of the room as instanced lots with two levels of detail. `light.js` patches three's light chunk. `director.js` and `camera-rig.js` are pure.
 - `src/audio/`: `synth.js` and `plan.js` are pure; `sound.js` holds the Web Audio graph.
+- `src/learn/` is pure: `stages.js` (the eight runs), `check.js` (won or not), `lesson.js` (one stage in play). `ui/learn.js` draws it.
 - `src/main.js` is the only module that knows them all. `window.clack` exposes state for tests.

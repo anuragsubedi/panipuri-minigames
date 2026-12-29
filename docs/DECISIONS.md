@@ -378,3 +378,12 @@ Keep branch Pages and .nojekyll (D-025). Static responses have no reliable Git r
 - User's decision. A new player would be lost in the empty sandbox, so the next thing built for Clack is a set of stages that teach it. Each stage is a broken run to fix.
 - It opens on first launch with a Skip button, and never locks the sandbox. Forcing it was considered and dropped.
 - The user confirmed all eight stages on 2026-12-29. Checks and open questions: `docs/specs/games/clack-tutorial.md`.
+
+## D-051 · The tutorial is eight broken runs inside Clack
+
+- **Date** 2026-12-29
+- D-050's pause lasted less than an hour: the user asked for the tutorial as v0.5, with free rein on the levels.
+- User's decisions: part of Clack, stages unlock in order, a Tutorial button always at the top, opens by itself the first time with Skip.
+- Stages use the real tools and physics, and the check only looks at what fell. Any fix that works counts.
+- A stage has its own history and never writes to the player's room, builds or settings.
+- Lines are laid in order, and later ones bridge earlier ones. A bent line that joins something is now put last (`putBack`), or it would climb over what it joins. Place aims for the far side of a gap.

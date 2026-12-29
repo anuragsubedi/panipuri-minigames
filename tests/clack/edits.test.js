@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as RAPIER from '../../games/clack/vendor/rapier.js';
 import { decodeLayout, encodeLayout } from '../../games/clack/src/layout/codec.js';
-import { bend, erase, fillGap, handlesOf, heightIn, joinLine, lift, looseEnds, placeOne, raise, reachFloor } from '../../games/clack/src/layout/edits.js';
+import { bend, erase, fillGap, handlesOf, heightIn, joinLine, lift, looseEnds, placeOne, putBack, raise, reachFloor } from '../../games/clack/src/layout/edits.js';
 import { expandLayout } from '../../games/clack/src/layout/expand.js';
 import { steady, untangle } from '../../games/clack/src/layout/path.js';
 import * as P from '../../games/clack/src/layout/pieces.js';
@@ -281,4 +281,19 @@ test('marks are never part of the physics, and survive a link and a move', async
   assert.deepEqual(back.pts, mark.pts);
   assert.deepEqual(P.movePiece(mark, 1, 2).pts, [[-19, 15], [1, 16]]);
   assert.deepEqual(erase([mark], built, new Set()), [mark]);
+});
+
+test('a crooked tap in a gap still aims for the domino on the far side', () => {
+  const style = { ...P.DEFAULT_STYLE }, a = P.makePath([[0, 14], [0, 18]], style), end = expandLayout([a]).dominoes.at(-1);
+  const pieces = [a, P.makePath([[0, end.z + 1.5], [0, end.z + 6]], style)], built = expandLayout(pieces), from = built.dominoes[built.first.get(pieces[1].id) - 1];
+  const one = placeOne(pieces, built, { x: 0.3, z: end.z + 0.6, from }, style).pieces.at(-1);
+  assert.ok(Math.abs(one.x) < 0.05, `${one.x}`);
+});
+
+test('a bent line that joins goes last, so it meets the other instead of bridging it, and keeps the push', () => {
+  const style = { ...P.DEFAULT_STYLE }, a = P.makePath([[0, 10], [5, 10]], style), b = P.makePath([[5.5, 10], [9, 10]], style);
+  const out = putBack([a, b], { ...a, join: 2 });
+  assert.deepEqual(out.map((p) => p.id), [b.id, a.id]);
+  assert.equal(out[1].starts, true);
+  assert.deepEqual(putBack([a, b], { ...a, climb: 0 }).map((p) => p.id), [a.id, b.id]);
 });

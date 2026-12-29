@@ -61,6 +61,9 @@ export function placeOne(pieces, built, { x, z, from }, style, { height = 0, hea
     const face = Math.abs(turnOf(way, from.yaw)) <= Math.PI / 2 ? from.yaw : from.yaw + Math.PI;
     way = face + clamp(turnOf(way, face), -0.6, 0.6);
   }
+  // Into a gap: aim for the domino on the far side, or a slightly crooked tap would miss it.
+  const over = built.dominoes.find((d) => { const far = Math.hypot(d.x - from.x, d.z - from.z) / from.s; return d !== from && far > 1.05 && far < 2.3 && Math.abs(d.y - from.y) < 0.3 && Math.abs(turnOf(headingOf(d.x - from.x, d.z - from.z), way)) < 0.75 && !near.some((o) => Math.abs(turnOf(headingOf(o.x - from.x, o.z - from.z), way)) < 1); });
+  if (over) way = headingOf(over.x - from.x, over.z - from.z);
   const reach = (style.spacing * (from.s + style.size)) / 2, nx = from.x + Math.sin(way) * reach, nz = from.z + Math.cos(way) * reach;
   const floor = groundAt(nx, nz), y = clamp(floor + height, from.y - BRIDGE.down * style.size, from.y + BRIDGE.up * style.size);
   return put(list, built, makeOne(nx, nz, way, Math.max(0, y - floor), style, single ? single.tint[0] + 1 : count), from);
@@ -286,6 +289,16 @@ export function bend(p, mine, f, span, [dx, dz, dh = 0]) {
   });
   const { exact, ...rest } = p;
   return { ...rest, climb: 0, pts: simplify(pts, 0.03) };
+}
+
+/**
+ * Puts a bent line back among the others. One that now joins something goes last: lines are laid in order,
+ * and whatever comes later climbs over what is already there. The push stays where it was.
+ */
+export function putBack(pieces, next) {
+  if (!next.join) return pieces.map((q) => (q.id === next.id ? next : q));
+  const first = pieces[0]?.id === next.id && !pieces.some((q) => q.starts);
+  return [...pieces.filter((q) => q.id !== next.id), first ? { ...next, starts: true } : next];
 }
 
 /** Raises or lowers a whole line or a single domino. */

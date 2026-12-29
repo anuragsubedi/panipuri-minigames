@@ -1,8 +1,6 @@
 # Clack tutorial · fix the broken run
 
-> **Status: confirmed by the user, parked (2026-12-29).** Eight stages. This comes first when Clack resumes. Nothing is built. Three questions at the end are still open: ask them before starting.
->
-> Tags: **[user]** is their idea, **[agreed]** was suggested on a call and they said it makes sense, **[proposal]** is ours and not decided one by one.
+> **Status: built as v0.5 (2026-12-29), waiting for the user's go-ahead to publish.** The user gave free rein on the levels, as long as they are intuitive and interesting, and answered the open questions. This page says what was built. Code: `games/clack/src/learn/`, `src/ui/learn.js`, and the Tutorial part of `src/main.js`.
 
 ## Pitch
 
@@ -12,39 +10,40 @@ A short set of puzzles for someone who has never seen Clack. Each stage is a dom
 - It teaches before the sandbox, and it has to be fun on its own. **[user]**
 - Every stage is a broken run that you fix. The first is only a tap on Topple. **[agreed]**
 
-## Stages [confirmed]
+## Stages
 
-Eight stages, confirmed by the user on 2026-12-29. Only the tools a stage needs are on screen, and each stage adds one.
-
-| # | Name | What is wrong | New skill | Won when |
+| # | Name | What is wrong | New move | What falls |
 |---|---|---|---|---|
-| 1 | Push | Nothing. A line across the rug waits | Topple | The last domino falls |
-| 2 | One short | A gap of 1.5, which one domino fixes | Place: tap | The goal falls |
-| 3 | Join up | Two lines with a wide gap between | Draw: drag, green ring | The goal falls |
-| 4 | Look under | The gap is hidden under the low table | Slide, pinch, turn the view | The goal falls |
-| 5 | Save the tower | The line runs into a tower that must stay up | Erase | The goal falls **and** the tower stands |
-| 6 | Bend it | The line passes beside its goal | Select, drag a green dot | The goal falls |
-| 7 | Up and over | The goal is on the low table | Height, stairs | The goal on the table falls |
-| 8 | One push, three goals | Three goals around the room and one start | Shapes: a tree splits the push | All three fall from one push |
+| 1 | Push | Nothing | Topple | Blank dominoes spell HI |
+| 2 | One short | Two dominoes missing, one tap fixes it | Place | A heart appears |
+| 3 | Join up | Two lines with a wide gap | Draw | A five-storey pyramid |
+| 4 | Look behind | The gap is hidden behind the stool | Turn the view | A smile appears |
+| 5 | Save the tower | One push splits towards words and a glass tower | Erase | YES!, while the tower stands |
+| 6 | Bend it | The line ends beside a spiral | Drag a green dot | The spiral, then WOW |
+| 7 | Off the edge | The run is on a table, its goal on the floor | Draw down; steps appear | Two tall wooden walls |
+| 8 | One push | Three breaks across the room | All of it | A big flower, CLACK! and a pyramid, 3,700 dominoes |
 
-If this has to shrink, build 1, 2, 3, 5 and 8 first. They cover the push, the three main tools and the payoff.
+### Changed from the plan, and why
 
-After stage 8: a short film of the last run, then "The room is yours" and the empty Sandbox.
+- **4** was a gap under the low table. A line can't run under furniture, it climbs over it. The gap now hides behind the stool.
+- **7** climbed onto a table with the height buttons. Drawing down from a table makes its own steps, which needs no button and is nicer to watch.
+- **8** taught Shapes with a tree. Placing a tree exactly is fiddly on a phone. The tree is already there, and the stage asks for the moves learned so far. Shapes is offered first thing in an empty Sandbox.
+- Each fall is a surprise that grows: blank dominoes turn into words and pictures only as they fall.
+- **Show me** became a finger that plays the move from the start. In stage 8 it only helps after a miss, at the break the run stopped at.
 
-## How a stage works [proposal]
+## How a stage works
 
-1. The camera shows the start and the goal. One line of text says what to do, for example "The tower must stay up".
-2. The player changes the room and taps Topple. The normal camera films it.
-3. **Won:** the goal rings, one tap goes on. **Not yet:** the existing arrow shows where the chain stopped, the dominoes stand back up, and the player's changes stay.
-4. After three misses a Show me button appears. It draws the missing part as a ghost to copy.
+1. The camera drifts in. Stars hang over the goals, and one line of text says what to do.
+2. A finger plays the move until the player starts. Then Topple pulses.
+3. **Won:** stars light up as goals fall, and Next appears. **Not yet:** an arrow shows where the run stopped, Try again stands it up, and the player's changes stay.
 
-No score, timer, lives or stars. More than one answer may win. The check only looks at what fell.
+Only loose lines can be changed, so a stage can't be spoiled. No score, timer or lives.
 
 ### Win check
 
 A stage names goal pieces and pieces to protect. After the run settles:
 
-- won = every goal domino toppled, and no protected domino toppled
+- won = at least 90% of each goal toppled, and at most 12% of anything protected
 - only Topple's one push counts, so tapping standing dominoes is off here
 
 Whether each domino toppled is already known (`run.toppled` in `src/physics/client.js`).
@@ -72,55 +71,33 @@ The stages run in the real room with the real tools and physics. Nothing is scri
 | Camera, filming, sound, ghost | `view/`, `audio/`, `stage.echo` |
 | Undo | `layout/history.js` |
 
-New: `src/learn/stages.js` (data), `src/learn/check.js` (pure win check), `src/ui/learn.js` (goal text, progress, Skip, Show me). `modes.js` gets a third mode, `learn`, with the tools a stage allows and the pieces it locks. `main.js` is close to 1,000 lines, so wire this in as a separate module.
-
-Hide in stages: Fill the gap (it would solve 2 to 4 with one tap), Style, Builds, Clear room, Share, speed and camera choices.
+`main.js` has a third mode, `learn`. A stage has a history of its own, so the sandbox's is never touched.
 
 ## First launch, skip and replay
 
-- Opens by itself the first time, with a quiet Skip button. **[agreed]**
-- The sandbox is open either way. Skipping locks nothing. **[agreed]** The user first wondered about forcing it.
-- Someone who already played Clack does not get it unasked. "Already played" means a saved room, a saved build, or `learned` in the saved settings. **[proposal]**
-- A shared link always opens its build first, and offers the tutorial afterwards. **[proposal]**
-- Menu gets "Learn Clack", with a row of numbered stages. Any stage reached before can be replayed. **[proposal]**
+User's decisions:
 
-## What is saved [proposal]
+- It is part of Clack, not its own tile.
+- Stages unlock in order.
+- A Tutorial button is always at the top. In a stage it lists the stages, and any stage reached can be replayed.
+- It opens by itself the first time, with Skip. Skipping locks nothing.
 
-One new key, `panipuri:clack:learn` = `{ v: 1, done: ['push', 'one-short'], next: 'join-up', skipped: false }`.
+Ours: it does not open unasked for someone who already has a room, a saved build, used Sandbox or toppled anything. A shared link opens its build first.
+
+## What is saved
+
+One new key, `panipuri:clack:learn` = `{ v: 1, done: ['push', 'gap'], skipped: false }`.
 
 - Stages are saved by name, so reordering them later is safe.
-- A half-solved stage is not saved, but it survives the self-update reload (`keepForUpdate` in `src/storage.js`).
+- A half-solved stage is not saved. The self-update waits until it is solved or left. An untouched stage opens again after the reload.
 - The tutorial never writes `current` or `builds`. Their sandbox must come back exactly as it was, and there is a test for that.
 
-## Phone layout [proposal]
+## Checks
 
-- Top: "3 of 8" and Skip, below the title bar. Bottom: the tools for this stage and Topple. The goal text sits just above the tools.
-- At most two tools plus Topple in one row at 320 wide.
-- The goal stays in view with the text open. Goals get a ring and a flag, not only a colour.
-- Hints show a finger drawing the gesture once. With reduced motion, a still picture.
-- Works in landscape, and never zooms the page (D-044).
-
-## Tests
-
-- In Node, for each stage: left alone it is not won, a stored solution wins, and 20 slightly shifted solutions win. Physics already runs in Node (`tests/clack/topple.test.js`).
-- Stage 5: the tower falls when nothing is erased.
-- The sandbox and saved builds are identical before and after the whole tutorial.
-- Then a real phone, with someone who has never seen it. That is the test that counts.
-
-## Risks
-
-- **A good fix that fails.** Two devices should give the same fall, but that is unmeasured. Leave wide margins and never need exact placement.
-- **Stage 7 is the hardest to do by touch.** Stairs need room: stairs drop about 0.3 per domino, and the low table is 8.4 high, so that is about 28 dominoes. The stool, at 6, is easier. Prototype 7 before the easy stages.
-- **First load.** The physics download is about 1.7 MB compressed, and stage 1 needs it at once. Start it while the player reads.
-- **Two hints at once.** The Sandbox's own first-step prompts must not follow straight after the tutorial.
-
-**Effort:** 2 to 3 sessions. One for stages, checks and tests, one for the interface, and part of one for tuning after someone plays it.
-
-## Open questions for the user
-
-1. Should a stage unlock the next, or are all open from the start? Suggested: unlock in order, since Skip already leaves.
-2. Is it part of Clack, or its own tile on the home page? The user mentioned "a separate tutorial game". Suggested: inside Clack.
-3. Do people who have already played see an invitation once, or only the Menu entry?
+- `tests/clack/learn.test.js` plays every stage in Node: broken as it comes, and won with a steady and an unsteady hand.
+- In Chromium with simulated touches at 390 × 760: every stage won. Also looked at 320 × 568, 820 × 1180, 844 × 390 and 1280 × 760.
+- A room, a saved build and settings were identical before and after.
+- **Not done:** a real phone, and someone who has never seen Clack. That is the test that counts.
 
 ## Also parked for Clack
 

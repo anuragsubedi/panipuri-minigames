@@ -10,7 +10,7 @@ const fade = (a, b) => ({ scheme: 'fade', a, b });
 const QUARTER = Math.PI / 2;
 
 /** A point just outside a picture, `out` past its first (−) or last (+) column, along its middle lane. */
-function fieldEnd(p, side, out) {
+export function fieldEnd(p, side, out) {
   const half = (p.cols * FIELD.step) / 2, z = side < 0 ? -half - (p.lead ? (p.rows - 1) * FIELD.step : 0) - out : half + out;
   const [dx, dz] = rotate(0, z, p.rot);
   return [p.x + dx, p.z + dz];
@@ -35,7 +35,7 @@ function spiralOut(cx, cz, r0, r1, turns, exit) {
  * In along one spiral and out along another that lies between its turns.
  * Enters from angle `a0` and leaves on the opposite side.
  */
-function inAndOut(cx, cz, r, turns, a0) {
+export function inAndOut(cx, cz, r, turns, a0) {
   const arm = (flip) => Array.from({ length: turns * 24 + 1 }, (_, i) => {
     const u = i / (turns * 24), a = a0 + flip * Math.PI + u * turns * Math.PI * 2, d = r - (r - 1.5) * u;
     return [cx + Math.sin(a) * d, cz + Math.cos(a) * d];
