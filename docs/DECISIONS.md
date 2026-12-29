@@ -413,6 +413,7 @@ Keep branch Pages and .nojekyll (D-025). Static responses have no reliable Git r
 - **Date** 2026-12-29
 - The user asked for a way to hear it with tools. `games/eddy/tools/listen/render.cjs` plays the real engine to WAV files, and `ear.py` measures loudness, headroom, clicks, tuning, timing, echo spacing and decay, room, roughness, and what is left on a phone speaker or in mono. It also draws spectrograms.
 - It found four faults that code review had missed: an echo that grew louder with each repeat, a pad that didn't brighten, bass and kick that vanished on small speakers, and clipping in one corner of the pad.
+- `live.cjs` plays it in real time and counts breaks with the browser's own meters. A first probe, an audio worklet, reported 89 gaps in ten minutes. The same toy with only the native meters showed none in 4.5 minutes, and those meters do catch planted faults. So the gaps came from the probe.
 - It can't tell whether the music is good. That needs a person.
 - Needs Playwright, ffmpeg, numpy, scipy and matplotlib. These are tools for the person running it, not dependencies of the site.
 
