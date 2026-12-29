@@ -13,6 +13,7 @@ A collection of small, self-contained browser minigames built with **vanilla HTM
 | Phase — musical motion (toy) | `games/phase/` | in review |
 | LoopSketch — Fourier drawing (toy) | `games/loop-sketch/` | in review |
 | Clack — 3D domino room (toy) | `games/clack/` | v0.1 early version live; big builds next |
+| Eddy — rings of slow music (toy) | `games/eddy/` | v0.1 on its branch, waiting for the user's real-device check |
 
 ## Who reads what
 
@@ -88,7 +89,7 @@ npm test
 ```
 
 (`package.json` holds only `"type": "module"` and this script — never add dependencies.)
-Every pure module gets a test file. UI is verified by playing it in the browser (desktop + 375px mobile, light + dark).
+Every pure module gets a test file. Eddy's sound is checked by script: `games/eddy/tools/listen/` (D-057). UI is verified by playing it in the browser (desktop + 375px mobile, light + dark).
 
 ## Layout (short)
 

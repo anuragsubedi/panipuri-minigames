@@ -1,6 +1,6 @@
 /**
  * The mixing desk for one audio context, live or offline. Each layer has a strip (filter, pan, sends);
- * strips meet a shared dub echo and one shared room, then a limiter.
+ * strips meet a shared dub echo and one shared room, then a treble lift and a limiter.
  *
  *   note → strip → dry ───────────────┐
  *                ├→ echo ⟲ filters ───┼→ tone → limiter → out
@@ -40,9 +40,11 @@ export function createDesk(ctx, bank, { light = false } = {}) {
 
   const limit = ctx.createDynamicsCompressor();
   limit.threshold.value = -10; limit.knee.value = 8; limit.ratio.value = 12; limit.attack.value = 0.004; limit.release.value = 0.18;
-  const out = gain(0, ctx.destination), volume = gain(0.9, limit); limit.connect(out);
+  const out = gain(0, ctx.destination), volume = gain(0.9, limit); 
+  // The limiter turns itself up and lets the first milliseconds through, so leave room after it.
+  limit.connect(gain(0.78, out));
   // Rumble no phone can play still costs loudness.
-  const floor = filter('highpass', 28, 0.7, volume), duck = gain(1, floor), solid = gain(1, floor);
+  const floor = filter('highpass', 28, 0.7, volume), shine = filter('highshelf', 1100, 0.7, floor), duck = gain(1, shine), solid = gain(1, floor);
 
   const room = ctx.createConvolver(); room.normalize = false; room.buffer = bank.room(ctx.sampleRate, light ? 1.4 : AUDIO.roomSeconds);
   const roomOut = gain(0.5, duck), roomIn = gain(1, room); room.connect(roomOut);
@@ -56,7 +58,7 @@ export function createDesk(ctx, bank, { light = false } = {}) {
   const wobble = ctx.createOscillator(), depth = gain(0.0011); wobble.frequency.value = 0.23; wobble.connect(depth); sides.forEach((s) => depth.connect(s.d.delayTime)); wobble.start();
 
   const strips = new Map(), playing = [];
-  let shape = { attack: 0.004, drums: 1, duck: 0, cutoff: 4000, echo: 0.5, feedback: 0.4, room: 0.4 }, air = null, bend = { cutoff: 1, feedback: 0 };
+  let shape = { attack: 0.004, drums: 1, duck: 0, cutoff: 4000, shine: 0, echo: 0.5, feedback: 0.4, room: 0.4 }, air = null, bend = { cutoff: 1, feedback: 0 };
 
   function strip(id, sound) {
     const key = `${id}/${sound}`;
@@ -85,7 +87,7 @@ export function createDesk(ctx, bank, { light = false } = {}) {
       shape = next;
       const d = AUDIO.echoTicks / ticksPerSecond(piece.tempo);
       sides.forEach((s, i) => { ease(s.d.delayTime, Math.min(1.9, d * (i ? 1.004 : 1)), 0.25); ease(s.back.gain, Math.min(0.88, shape.feedback + bend.feedback), tau); ease(s.lp.frequency, Math.min(6000, 650 + shape.cutoff * 0.35) * bend.cutoff, tau); });
-      ease(roomOut.gain, shape.room, tau); ease(echoOut.gain, shape.echo + bend.feedback, tau);
+      ease(roomOut.gain, shape.room, tau); ease(shine.gain, shape.shine, tau); ease(echoOut.gain, shape.echo + bend.feedback, tau);
       const known = new Map([...piece.rings, ...piece.pebbles].map((l) => [l.id, l]));
       for (const s of strips.values()) {
         const l = known.get(s.id);

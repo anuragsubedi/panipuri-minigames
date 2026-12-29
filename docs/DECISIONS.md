@@ -371,3 +371,55 @@ Keep branch Pages and .nojekyll (D-025). Static responses have no reliable Git r
 - Two cases show no sign at all, so they don't wait for one: the first tap after returning to the page, and Topple once the context is 20 seconds old, always start a new one.
 - Every other try in a row asks for the default audio session, because "playback" may be refused while a call holds the speaker.
 - The cause on the user's own phone is inferred from their report. No real iPhone was available to test on.
+
+## D-052 · Eddy: rings turning past a light
+
+- **Date** 2026-12-29 (D-050 and D-051 are on the branch `clack-domino-sandbox`)
+- The user asked for a slow music toy and gave full autonomy over design and architecture. **Name:** Eddy, a small circular current. Alternates: Undertow, Halocline.
+- **One ring is one loop of one sound.** Rings turn and notes sound under a fixed light, so there is no time grid to read. The slowest ring is always the biggest, and a new ring never has the same length as another, so pieces drift against each other from the start.
+- **Out is higher.** A note stores a step and a place from 0 to 7, not a pitch. The place is looked up on the current chord, from four chord notes and a ninth (or eleventh where a ninth clashes). That keeps every note in the scale and lets one tap on a chord move the whole piece. Chords get their proper names and numerals for players who want them.
+- Tap, drag and hold each do one job. Every hold has a button that does the same.
+- At most five rings and three pebbles: more rings would be thinner than a finger on a phone.
+
+## D-053 · Pebbles are circular billiards
+
+- **Date** 2026-12-29
+- The user wanted bouncing elements that play melodies. In a circle every bounce turns by the same angle and takes the same time. So a flight is four small numbers, stays on the beat for ever without a physics engine, and is identical for everyone who opens the link. A throw is bent slightly to land on the beat.
+
+## D-054 · Eddy's own sound engine
+
+- **Date** 2026-12-29
+- No library. Each sound is computed once into a few buffers, one every five semitones. A playing note is then one buffer and one gain, whatever the sound is. 28 seconds of the busiest piece takes under 2 seconds to compute on the cloud machine; no iPhone has been measured.
+- One dub echo (two crossed delays, dotted eighths, filtered on every trip), one convolution room, one limiter. Notes are scheduled 0.28 s ahead of the audio clock.
+- `audio/keeper.js` follows D-049: a stuck context is replaced on the next tap. If the audio clock falls behind real time, the desk drops to 16 voices and a shorter room.
+- Clack's `sound.js` was not shared or changed: it was off limits, and it is built around knocks, not a running clock.
+
+## D-055 · Looks, water and time of day
+
+- **Date** 2026-12-29
+- One WebGL shader draws the water at about a third of full size and 30 frames a second, and shrinks further if frames are slow. Rings are a 2D canvas on top.
+- **Glow** is lights under dark water. **Ink** takes its lines from floating-ink marbling. **Auto** is ink by day and glow after dark. A test keeps text and note colours visible against the water at every hour.
+- The clock tints the water and moves the filter by up to about half an octave. The player can fix the hour.
+
+## D-056 · Eddy shares a recipe and an offline clip, not a recording
+
+- **Date** 2026-12-29
+- The link holds the piece in about 80 characters, starting with a format version. Lists of sounds, moods and airs may only be added to at the end, and a test pins one old link.
+- **The clip is sound only (WAV, 24 s).** It is computed offline with the same engine, so a busy phone can't make it stutter. Video needs Safari's recorder, which produced files with missing content on iOS 26 ([WebKit bug 299164](https://bugs.webkit.org/show_bug.cgi?id=299164)). The bug is marked fixed, but later reports say it persisted in 26.1, and it can't be tested from the cloud.
+- Opening a link never overwrites the player's own piece. It is saved under "Before the link" when they first change the shared one.
+
+## D-057 · Eddy is listened to by script
+
+- **Date** 2026-12-29
+- The user asked for a way to hear it with tools. `games/eddy/tools/listen/render.cjs` plays the real engine to WAV files, and `ear.py` measures loudness, headroom, clicks, tuning, timing, echo spacing and decay, room, roughness, and what is left on a phone speaker or in mono. It also draws spectrograms.
+- It found four faults that code review had missed: an echo that grew louder with each repeat, a pad that didn't brighten, bass and kick that vanished on small speakers, and clipping in one corner of the pad.
+- It can't tell whether the music is good. That needs a person.
+- Needs Playwright, ffmpeg, numpy, scipy and matplotlib. These are tools for the person running it, not dependencies of the site.
+
+## D-058 · Lessons are open, and updates are stamped by a shared tool
+
+- **Date** 2026-12-29
+- Ten lessons, each with its own piece, showing only the buttons it needs. Any change that meets the goal wins. They open in any order, because a musician shouldn't have to pass "Drop a note". The sandbox opens first, since the first tap already explains itself. The player's piece is untouched during lessons.
+- Eddy updates itself like Clack (D-046). The stamp tool is now `shared/tools/stamp.mjs <game folder>`. Clack keeps its own copy until someone works on Clack.
+- Reloads wait while music plays, during a lesson, or with a panel open.
+- Page zoom is limited as in D-040 and D-044, because every pinch would land on the rings.

@@ -280,6 +280,27 @@ games/orbit/src/
 - **Zoom** is a view radius in `main.js` (not in the world); presets carry a starting view. Launch speed and preview step scale with it.
 - **Styles:** `games/orbit/styles/app.css`. Sky is night in dark mode, a pale daylight chart in light mode; canvas has `touch-action: none`. Same responsive breakpoints as Beatween.
 
+## Eddy (D-052 to D-058)
+
+```
+games/eddy/src/
+├── main.js            # the only wiring point: history, player, picture, fingers, panels, lessons
+├── config.js          # limits, sounds, timings. SOUNDS, MOODS and AIRS are append-only (links store positions)
+├── music/scales.js    # pure: moods, chords, names, place → MIDI note
+├── piece/             # pure: piece.js (data + edits), codec.js (link text), history.js (undo), presets.js
+├── play/              # pure: sequence.js (ticks → notes, drift), pebble.js, shape.js (pad + hour → sound), transport.js
+├── audio/             # synth.js (pure samples), desk.js (graph, live or offline), keeper.js (context health), player.js (scheduler), clip.js (WAV)
+├── view/              # layout.js (pure geometry + hit test), looks.js (pure colours), pool.js (canvas), fog.js (WebGL)
+├── input/touch.js     # tap / hold / drag / drop
+├── learn/levels.js    # pure: ten lessons and their checks
+└── ui/                # hud.js (frame), panels.js (sheet contents), parts.js (controls), icons.js
+```
+
+- **Time** is counted in sixteenth notes ("ticks"). `notesBetween(piece, from, to)` is the only source of notes, for the speakers, the picture and the clip.
+- **Every edit** returns a new piece and goes through `app.edit(next, key)`. Edits with the same key undo as one.
+- After changing anything it loads: `node shared/tools/stamp.mjs games/eddy`.
+- After changing sound: run `tools/listen/` (commands in each file's header).
+
 ## "How it works" pages
 
 Each game has `games/<name>/how.html`: a short, plain-language page on the mechanics, styled by `shared/styles/doc.css` and linked from the game's top bar (`.topbar__how`) and one line at the bottom of the hub. Numbers in the text sit in `<span data-value="key">default</span>` and an inline module fills them from the game's own `config.js` (via `fillValues`), so the page can't drift from the code; charts are drawn with `curvePath`. Keep them lean: what you see, how it's computed, the one or two choices worth explaining.

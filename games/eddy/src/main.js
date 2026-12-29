@@ -41,7 +41,7 @@ const app = {
   edit(next, key = null) {
     const before = active().now; if (next === before) return;
     const h = change(active(), next, key); if (lesson) lesson.history = h; else { history = h; own(); }
-    player.changed(before); look(); if (!key) hud.redraw(); refresh();
+    player.changed(before); if (!key) hud.redraw(); refresh();
   },
   seal() { if (lesson) lesson.history = seal(lesson.history); else history = seal(history); },
   undo() { const before = active().now, h = undo(active()); if (lesson) lesson.history = h; else { history = h; own(); } player.changed(before); hud.redraw(); refresh(); },
@@ -206,7 +206,7 @@ listenTouch(hud.canvas, {
   cancel() { touch = null; if (pad) { pad.down = false; player.bend(1, 0); } app.seal(); },
 });
 // Lifting a finger, not touching down, is what lets a phone start sound.
-for (const type of ['pointerup', 'keydown']) addEventListener(type, () => { player.tap(); if (listening && type === 'pointerup' && performance.now() - listened > 500) { listening = false; root.classList.remove('is-listening'); } }, { capture: true });
+for (const type of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(type, () => { player.tap(); if (listening && type === 'pointerup' && performance.now() - listened > 500) { listening = false; root.classList.remove('is-listening'); } }, { capture: true });
 let listened = 0; const reallyListen = app.listen; app.listen = () => { listened = performance.now(); reallyListen(); };
 
 hud.canvas.addEventListener('keydown', (e) => {

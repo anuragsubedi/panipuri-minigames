@@ -97,7 +97,8 @@ def study(path):
     drums = ("kick", "tick", "knock")
     if name.startswith(("piece", "pad", "solo", "live")) and info.get("scale") and not name.endswith(drums):
         inside, cents = in_scale(body, rate, sorted({m for n in info["notes"] if n["sound"] not in drums for m in n["midi"]}), 260 if any(n["sound"] in drums for n in info["notes"]) else 110); row["in key"] = round(inside * 100); row["cents"] = round(cents, 1)
-        if inside < 0.93: bad.append(f"only {inside:.0%} of the tone belongs to the notes played")
+        # A struck bell's overtones aren't whole multiples; that is what makes it a bell.
+        if inside < (0.85 if name == "solo-glass" else 0.93): bad.append(f"only {inside:.0%} of the tone belongs to the notes played")
         if cents > 12: bad.append(f"{cents:.0f} cents out of tune")
         mean, top = roughness(body, rate); row["rough"], row["rough95"] = round(mean, 2), round(top, 2)
     if name.startswith("solo") and name != "solo-swell":

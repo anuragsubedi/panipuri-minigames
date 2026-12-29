@@ -27,6 +27,8 @@ export function shapeOf({ x, y, echo, space }, hour = 12) {
     duck: 0.55 * ramp(0.35, 0.9, r),
     // Five octaves of filter, with up to half an octave from the time of day.
     cutoff: Math.min(14000, 380 * 2 ** ((y / 100) * 5 + day * 0.9)),
+    // Soft sounds have few highs to let through, so the bright end also lifts them (dB).
+    shine: mix(-5, 11, y / 100) + day * 2,
     echo: (echo / 100) ** 1.3 * 0.8, feedback: 0.25 + 0.52 * (echo / 100),
     room: (space / 100) ** 1.4 * mix(0.62, 0.34, r),
   };
