@@ -485,7 +485,7 @@ function pictureFrames() {
 
 async function topple() {
   if (physics || rising || loading || !built.dominoes.length) return;
-  clacks.unlock();
+  clacks.unlock(true);
   hud.close();
   const first = pushes(layout().pieces, built).map((index) => ({ index, dir: 1 }));
   loading = true; refresh();
@@ -836,7 +836,9 @@ function facing(i) {
 }
 
 document.addEventListener('visibilitychange', () => { if (document.hidden) clacks.pause(); else clacks.wake(); });
-addEventListener('pointerdown', () => clacks.wake(), { capture: true });
+// iPhones count the end of a touch as a tap, not its start.
+for (const type of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(type, () => clacks.tap(), { capture: true, passive: true });
+setInterval(() => { if (!document.hidden) clacks.watch(); }, 500);
 
 /** A newer version is out. Save the room, or refuse while a reload would interrupt or lose something. */
 addEventListener('panipuri:update', (e) => {

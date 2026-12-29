@@ -10,25 +10,44 @@ import { MATERIALS, SURFACES, crowd, roomEcho, rumble, strike } from './synth.js
 
 export const SOUNDS = ['real', 'chimes', 'off'];
 const TAKES = 6, VOICES = 48;
+/** After this long (ms), Topple starts on a new audio context, in case the old one went silent without a sign. */
+const FRESH = 20000;
+/** One tap arrives as several events this close together (ms), and must not start several contexts. */
+const YOUNG = 400;
 const SCALE = [0, 2, 4, 7, 9]; // major pentatonic: any order sounds fine
 
-/** @param {() => BaseAudioContext} open makes the audio context; tests pass an offline one */
-export function createSound(open = () => new (window.AudioContext || window.webkitAudioContext)()) {
+/**
+ * @param {() => BaseAudioContext} open makes the audio context; tests pass an offline one
+ * @param {() => number} clock milliseconds
+ */
+export function createSound(open = () => new (window.AudioContext || window.webkitAudioContext)(), clock = () => performance.now()) {
   let ctx = null, buses = null, bank = null, mode = 'real', note = 0, allowance = MIX.burst, last = 0, bed = null, roller = null, ticked = 0;
   let ends = [];
+  // Health of the context: when it was made, its last reading, checks it has failed, contexts tried since one worked.
+  let born = 0, seen = 0, failed = 0, stale = false, tries = 0;
 
   const buffer = (data) => { const list = Array.isArray(data) ? data : [data], b = ctx.createBuffer(list.length, list[0].length, ctx.sampleRate); list.forEach((d, i) => b.copyToChannel(d, i)); return b; };
   const gainOf = (v, to) => { const g = ctx.createGain(); g.gain.value = v; if (to) g.connect(to); return g; };
 
   function build() {
     const rate = ctx.sampleRate;
+    // Samples outlive a context, so replacing one costs almost nothing. A headset or a call can change the rate.
+    if (bank?.rate !== rate) {
+      const takes = (kind) => Array.from({ length: TAKES }, (_, i) => buffer(strike(kind, i, rate)));
+      bank = {
+        rate, echo: buffer([roomEcho(rate, 0), roomEcho(rate, 1)]),
+        hit: FINISHES.map((f) => takes(MATERIALS[f.id])),
+        land: Object.fromEntries(Object.entries(SURFACES).map(([k, s]) => [k, takes(s)])),
+        crowd: FINISHES.map(() => null), rumble: null, last: {},
+      };
+    }
     const limit = ctx.createDynamicsCompressor();
     limit.threshold.value = -9; limit.knee.value = 6; limit.ratio.value = 14; limit.attack.value = 0.002; limit.release.value = 0.12;
     limit.connect(ctx.destination);
     const master = gainOf(1.75, limit);
     const echo = ctx.createConvolver();
     echo.normalize = false;
-    echo.buffer = buffer([roomEcho(rate, 0), roomEcho(rate, 1)]);
+    echo.buffer = bank.echo;
     echo.connect(gainOf(0.3, master));
     // Two buses instead of a filter on every voice: close and crisp, or distant, dull and echoey.
     const near = gainOf(0.8, master), far = gainOf(0.8), dull = ctx.createBiquadFilter();
@@ -36,13 +55,25 @@ export function createSound(open = () => new (window.AudioContext || window.webk
     far.connect(dull); dull.connect(gainOf(0.8, master));
     near.connect(gainOf(0.35, echo)); dull.connect(gainOf(0.9, echo));
     buses = { master, near, far, echo };
-    const takes = (kind) => Array.from({ length: TAKES }, (_, i) => buffer(strike(kind, i, rate)));
-    bank = {
-      hit: FINISHES.map((f) => takes(MATERIALS[f.id])),
-      land: Object.fromEntries(Object.entries(SURFACES).map(([k, s]) => [k, takes(s)])),
-      crowd: FINISHES.map(() => null), rumble: null, last: {},
-    };
   }
+
+  /**
+   * A new context in place of the old one. iPhones can leave a context stuck: "interrupted", or "running"
+   * with a stopped clock, and then resume() does nothing for as long as the page lives.
+   */
+  function renew() {
+    const old = ctx;
+    try { old?.close?.()?.catch(() => {}); } catch { /* Already closed. */ }
+    bed = roller = null; ends = []; last = ticked = seen = failed = 0; stale = false; born = clock();
+    try {
+      // "playback" sounds even when the ringer is off, but can be refused while a call holds the speaker. Then
+      // every other try asks for the default, which shares it.
+      if (globalThis.navigator?.audioSession) navigator.audioSession.type = tries++ % 2 ? 'auto' : 'playback';
+      ctx = open(); build();
+    } catch { ctx = null; return; }
+    resume();
+  }
+  function resume() { ctx.resume?.()?.catch(() => {}); }
 
   function loop(data, to) {
     const s = ctx.createBufferSource(), g = gainOf(0, to);
@@ -93,20 +124,31 @@ export function createSound(open = () => new (window.AudioContext || window.webk
   return {
     get ready() { return Boolean(ctx) && ctx.state === 'running'; },
     get voices() { return ends.length; },
-    /** Call from a tap: browsers only allow sound after one, and phones cut it off after a call or a lock. */
-    unlock() {
+    /** Call from a tap: browsers only allow sound after one. @param {boolean} again also replace a context that has been around a while */
+    unlock(again = false) {
       if (mode === 'off') return;
-      if (!ctx) {
-        try {
-          // Plays like music does: also when the ringer is switched to silent.
-          if (navigator.audioSession) navigator.audioSession.type = 'playback';
-          ctx = open(); build();
-        } catch { ctx = null; return; }
-      }
-      if (ctx.state !== 'running' && ctx.state !== 'closed') ctx.resume?.().catch(() => {});
+      if (!ctx || (again && clock() - born > FRESH)) renew(); else this.tap();
     },
-    pause() { if (ctx?.state === 'running') ctx.suspend?.().catch(() => {}); },
-    wake() { if (ctx && mode !== 'off' && ctx.state !== 'running') ctx.resume?.().catch(() => {}); },
+    /** Call on every tap: brings back sound the phone has cut off. */
+    tap() {
+      if (!ctx || mode === 'off') return;
+      if (clock() - born < YOUNG) { if (ctx.state !== 'running') resume(); } else if (stale || ctx.state !== 'running') renew();
+    },
+    /** Call about twice a second: notices a context that has stopped, and nudges it in case no tap is needed. */
+    watch() {
+      if (!ctx || mode === 'off') return;
+      const now = ctx.currentTime, alive = ctx.state === 'running' && now > seen;
+      seen = now;
+      if (alive) { failed = tries = 0; return; }
+      if (++failed < 2) return;
+      stale = true;
+      if (failed > 6) return;
+      if (ctx.state === 'running') ctx.suspend?.()?.catch(() => {});
+      resume();
+    },
+    pause() { if (ctx?.state === 'running') ctx.suspend?.()?.catch(() => {}); },
+    /** Back on screen. Whatever the context claims, the next tap replaces it. */
+    wake() { if (!ctx) return; stale = true; failed = 0; if (mode !== 'off') resume(); },
     set mode(m) { mode = m; if (m === 'off') this.pause(); },
     restart() { note = 0; allowance = MIX.burst; },
 

@@ -362,3 +362,12 @@ Keep branch Pages and .nojekyll (D-025). Static responses have no reliable Git r
 - The ghost shows ball paths, landings and only dominoes that left their place, at most 2,500. It can't be picked, saved or shared. It greys when a piece from that run changes.
 - Guide dots are pieces, so they are saved, undone and erased, but physics never hears of them.
 - Levers and player-made tricks come later. Pieces, joins and the ghost don't assume that everything is a domino line.
+
+## D-049 · A stuck audio context is replaced, not resumed
+
+- **Date** 2026-12-29
+- iPhones can leave an audio context "interrupted", or "running" with a stopped clock, where `resume()` does nothing until the page is reloaded (WebKit bugs 263627, 276016 and 291892, all open). Clack only ever called `resume()`, so its sound stayed gone.
+- Now it checks the context's clock twice a second and nudges it. If that fails, the next tap closes it and starts a new one. The samples are kept, so this costs almost nothing.
+- Two cases show no sign at all, so they don't wait for one: the first tap after returning to the page, and Topple once the context is 20 seconds old, always start a new one.
+- Every other try in a row asks for the default audio session, because "playback" may be refused while a call holds the speaker.
+- The cause on the user's own phone is inferred from their report. No real iPhone was available to test on.

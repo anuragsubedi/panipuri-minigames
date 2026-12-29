@@ -1,6 +1,6 @@
 # Clack · 3D domino room
 
-> **Status:** v0.4 live (2026-12-29), v0.1 first published (2026-12-28), open for playtesting. Decisions D-041 to D-043. Name is a working title.
+> **Status:** v0.4.1 live (2026-12-29), v0.1 first published (2026-12-28), open for playtesting. Decisions D-041 to D-043. Name is a working title.
 
 ## The idea
 
