@@ -8,12 +8,13 @@
 - **Pin Drop: Nepal map** (D-035) — Survey Department boundaries (official outline incl. Kalapani–Lipulekh–Limpiyadhura): 7 provinces, 77 districts, 753 palika lines fading in on zoom, 23 rivers. Topics Cities (all 753 palikas; rural on Hard), Landmarks (78), Nature (74: parks, lakes, rivers, peaks), Mix. Rivers, parks and lakes score as shapes. Verified headless at 375×667 and 1280×800, light + dark: full 10-round games in every topic, no console errors, no network during play, no page scroll or intro overflow. **Needs a real-phone try.** 9 places held back (`"todo"` in the source lists) until they have trustworthy coordinates: Kanchenjunga, Cho Oyu, Makalu, Ganesh Himal, Himalchuli, Marsyangdi and Arun III hydropower, Kakrebihar, Malikarjun Temple. Fame tiers for Nepal are hand-set so far (Wikidata counts not yet fetched).
 - **Beatween v0.1** — shipped (binaural beats tool, was "Drift"). Audio graph verified via an AudioContext probe (oscillators match L/R; noise loop; suspend on pause); layout verified at 375×667, ~426×826, 740×360 landscape and desktop, light + dark. **Not verified by ear**: needs a headphone listen.
 - **Orbit v0.2** — shipped and live (real units + clock, heaviest-bodies list, Solar system preset, zoom, saves; D-030). Gravity sandbox toy. Verified at 375×667, 740×360 landscape and 1280×800, light + dark; drag-launch, preview, select/delete, presets; 61 fps with 30 bodies (physics ≈ 0.3 ms/frame at 8×). Touch drag and pinch tested with synthetic pointer events only: **needs a real-phone try**.
-- **How it works** pages for all eight apps (`games/<name>/how.html`, D-031).
+- **How it works** pages for every app (`games/<name>/how.html`, D-031).
 - **Phase** — check touch interaction and sound on a phone (D-036).
 - **LoopSketch** — exact touch controls alongside Photo edges, Silhouette and Nepal (D-037, D-038). Physical phone camera capture still needs a check.
 - **Clack v0.1 (early)** — 3D domino room, live for playtesting at the user's request (D-041 to D-043). Tested in headless Chromium and Node only: sound by ear, touch feel, heat and frame rate on a real iPhone or iPad are open.
-- 241 tests passing (`npm test`).
 - **Eddy v0.1** — rings of slow music, published to `live` on 2026-12-29 for the user's review (D-052 to D-058, spec `docs/specs/games/eddy.md`). Tested in headless Chromium with touch emulation and measured by script. **Never run on an iPhone or iPad; awaiting the user's review.**
+- **Spintune v0.1** — name the tune from its circles, free play, and your own MIDI or audio files (D-059 to D-062). Played start to finish in headless Chromium at 375×667 and 1280×800, light and dark; sound measured by script. **Never run on an iPhone or judged by ear.**
+- 326 tests passing (`npm test`).
 - `README.md` + `start.command` for non-technical players.
 - **Live site:** https://anuragsubedi.github.io/panipuri-minigames/. GitHub Pages serves the **`live`** branch (release branch, D-025); every push publishes.
 
@@ -22,6 +23,8 @@
 1. **Finish Nepal:** coordinates for the 9 held-back places (Wikidata or Wikipedia pages; the cloud IP is rate-limited, see `handover` idea in the session log), then `fetch-fame.py` → `nepal-cities.py` → `apply-fame.py` on the landmarks and nature packs.
 2. **Nepal Atlas** (user's next goal): spec in `docs/specs/games/nepal-atlas.md`; confirm v0.1 scope and the offline-tool dependency question first.
 3. Pin Drop NZ, then USA maps (user's order).
+
+Spintune: the user's review, a try on a real iPhone (sound after locking the screen, opening files from the Files app, how long converting a recording takes), and a check of the seven tunes listed in its spec.
 
 After that, the remaining specs in `docs/specs/README.md`: Keyfall → Breakbench → Lost Lens (reuses Pin Drop's map + clue types) → Blockyard.
 
@@ -166,3 +169,10 @@ All seven apps share touch handling and a browser-zoom link in help. Phase and O
 - Built from the user's handover: rings, chords, pebbles, pad, two looks, time of day, ten lessons, links and sound clips.
 - The user asked for a way to listen by script, now in `games/eddy/tools/listen/`.
 - Next: the user's OK to publish, then the real-device list in the spec. Later: audio upload, weather, video clips.
+
+### 2026-12-30 — Spintune v0.1 (branch `spintune`, then `live`)
+
+- Built from the handover: circle maths, looped sound, game, free play, MIDI and audio import, help page, hub tile.
+- Basic Pitch run on audio for the first time: 25 of 26 notes on a piano MP3, 14 of 15 on a voice, and all 32 plus one extra on a synthetic mix. A real "Pop Goes the Weasel" recording matched its score. 12 seconds of audio took 11 to 31 seconds without a graphics chip.
+- 48 of 55 tunes compared with scores; three tunes corrected along the way.
+- The keeper for stuck iPhone audio moved from Eddy to `shared/js/`.

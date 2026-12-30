@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Spintune · panipuri</title>
+    <meta name="description" content="Name the tune from the circles that draw it. Fewer circles score more." />
+    <!-- Versions below are written by shared/tools/stamp.mjs. -->
+    <meta name="build" content="f5662e15c5" />
+    <script type="importmap">{"imports":{"./src/audio/player.js":"./src/audio/player.js?v=60732dd5ca","./src/audio/render.js":"./src/audio/render.js?v=23f6081454","./src/config.js":"./src/config.js?v=b80b4c9ad6","./src/game/quiz.js":"./src/game/quiz.js?v=4caa8961a1","./src/import/audio.js":"./src/import/audio.js?v=d660cb49a0","./src/import/melody.js":"./src/import/melody.js?v=cb512f4d2e","./src/import/midi.js":"./src/import/midi.js?v=e545d951d8","./src/import/stretch.js":"./src/import/stretch.js?v=7e994cf265","./src/main.js":"./src/main.js?v=db95c2338a","./src/storage.js":"./src/storage.js?v=08f7df0dd7","./src/tune/parse.js":"./src/tune/parse.js?v=f9090b5e8a","./src/tune/spin.js":"./src/tune/spin.js?v=f6d18ab486","./src/tune/tunes.js":"./src/tune/tunes.js?v=081068f5c2","./src/ui/explore.js":"./src/ui/explore.js?v=79f2bd092b","./src/ui/guess.js":"./src/ui/guess.js?v=02a038619d","./src/ui/home.js":"./src/ui/home.js?v=bc7254444c","./src/ui/icons.js":"./src/ui/icons.js?v=26aede7055","./src/ui/importer.js":"./src/ui/importer.js?v=ef12c56820","./src/ui/mine.js":"./src/ui/mine.js?v=3b100e917b","./src/ui/overview.js":"./src/ui/overview.js?v=c6cbb8217e","./src/ui/stage.js":"./src/ui/stage.js?v=011355cd86","./src/ui/summary.js":"./src/ui/summary.js?v=403405e23f","./src/wave/scale.js":"./src/wave/scale.js?v=bcacd05c9f","./src/wave/series.js":"./src/wave/series.js?v=81b0375b66","./src/wave/tuning.js":"./src/wave/tuning.js?v=2bc048ebc9","../../shared/js/dom.js":"../../shared/js/dom.js?v=d0a37ed5fd","../../shared/js/keeper.js":"../../shared/js/keeper.js?v=c5246631ff","../../shared/js/rng.js":"../../shared/js/rng.js?v=fae56b14da","../../shared/js/verdict.js":"../../shared/js/verdict.js?v=e560f6ae56"}}</script>
+    <link rel="stylesheet" href="../../shared/styles/tokens.css?v=1fe8abdc60" />
+    <link rel="stylesheet" href="../../shared/styles/base.css?v=7243de8438" />
+    <link rel="stylesheet" href="../../shared/styles/game-kit.css?v=83fbcd8649" />
+    <link rel="stylesheet" href="./styles/app.css?v=39cd61cce6" />
+    <script type="module" src="./src/main.js?v=db95c2338a"></script>
+    <script type="module" src="../../shared/js/play-touch.js?v=3b86112705"></script>
+    <script type="module" src="../../shared/js/fresh.js?v=a7d8046f9c"></script>
+  </head>
+  <body data-tab="guess">
+    <header class="topbar">
+      <a class="brand" href="../../"><span class="brand__mark" aria-hidden="true"></span>panipuri</a>
+      <span class="topbar__sep" aria-hidden="true">/</span>
+      <span class="topbar__title">Spintune</span>
+      <a class="topbar__how" href="./how.html">How it works</a>
+    </header>
+    <main class="app">
+      <nav class="segmented tabs" aria-label="Modes">
+        <button class="segmented__option" type="button" data-tab="guess" aria-pressed="true">Guess</button>
+        <button class="segmented__option" type="button" data-tab="explore" aria-pressed="false">Explore</button>
+        <button class="segmented__option" type="button" data-tab="mine" aria-pressed="false">My tunes</button>
+      </nav>
+      <div class="machine">
+        <canvas id="stage" role="img" aria-label="Turning circles drawing a melody as a line"></canvas>
+        <span id="badge" class="machine__badge"></span>
+        <div class="machine__buttons">
+          <button id="mute" class="round" type="button" hidden></button>
+          <button id="play" class="round" type="button" hidden></button>
+        </div>
+        <p id="tap" class="machine__tap" role="status" hidden>Tap anywhere for sound</p>
+      </div>
+      <section id="panel" class="panel" aria-label="Controls"></section>
+    </main>
+  </body>
+</html>

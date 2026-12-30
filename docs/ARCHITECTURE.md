@@ -289,7 +289,7 @@ games/eddy/src/
 ├── music/scales.js    # pure: moods, chords, names, place → MIDI note
 ├── piece/             # pure: piece.js (data + edits), codec.js (link text), history.js (undo), presets.js
 ├── play/              # pure: sequence.js (ticks → notes, drift), pebble.js, shape.js (pad + hour → sound), transport.js
-├── audio/             # synth.js (pure samples), desk.js (graph, live or offline), keeper.js (context health), player.js (scheduler), clip.js (WAV)
+├── audio/             # synth.js (pure samples), desk.js (graph, live or offline), player.js (scheduler; uses shared/js/keeper.js), clip.js (WAV)
 ├── view/              # layout.js (pure geometry + hit test), looks.js (pure colours), pool.js (canvas), fog.js (WebGL)
 ├── input/touch.js     # tap / hold / drag / drop
 ├── learn/levels.js    # pure: ten lessons and their checks
@@ -300,6 +300,25 @@ games/eddy/src/
 - **Every edit** returns a new piece and goes through `app.edit(next, key)`. Edits with the same key undo as one.
 - After changing anything it loads: `node shared/tools/stamp.mjs games/eddy`.
 - After changing sound: run `tools/listen/` (commands in each file's header).
+
+## Spintune (D-059 to D-062)
+
+```
+games/spintune/src/
+├── main.js            # the only wiring point: tabs, current game, explore, import draft
+├── config.js          # stages, points, sound, picture, import limits, worker version
+├── storage.js         # the player's own tunes (localStorage), checked when read
+├── tune/              # pure: tunes.js (55 tunes, notation in its header), parse.js, spin.js (tune → circles + tuning)
+├── wave/              # pure: series.js (steps → circles → curve), tuning.js (notes in tune), scale.js (slider)
+├── game/quiz.js       # pure: rounds, choices, guesses, points
+├── audio/             # render.js (pure: one loop of samples), player.js (crossfades, pause, mute)
+├── import/            # pure: midi.js, melody.js (many notes → one line), stretch.js (cut a part). audio.js decodes; listen-worker.js runs Basic Pitch
+└── ui/                # stage.js (canvas), one module per screen, overview.js (file strip), icons.js
+```
+
+- **Time:** a loop runs from turn 0 to 1. Picture and sound both read `series.js`, so they can't disagree.
+- After changing any file it loads: `node shared/tools/stamp.mjs games/spintune`. After changing `listen-worker.js`, put its new version in `IMPORT.worker` first. Tests check both.
+- `vendor/` is built by `tools/vendor.sh`. Never edit it by hand.
 
 ## "How it works" pages
 
@@ -321,7 +340,7 @@ Every game follows Hue Recall's shape so any agent can find their way around.
 
 `shared/` holds code that **two or more games** use. Games import it with relative paths, e.g. from `games/<g>/src/ui/screens/x.js`: `'../../../../../shared/js/dom.js'`; from `games/<g>/src/main.js`: `'../../../shared/js/rng.js'`.
 
-- `shared/js/` — `dom.js`, `format.js`, `rng.js`, `score.js`, `verdict.js`, `components/countdown.js` (caption is a parameter), `components/round-badge.js`. Pure ones are tested in `tests/shared/`.
+- `shared/js/` — `dom.js`, `format.js`, `rng.js`, `score.js`, `verdict.js`, `keeper.js` (stuck audio on phones, D-049; Eddy and Spintune), `components/countdown.js` (caption is a parameter), `components/round-badge.js`. Pure ones are tested in `tests/shared/`.
 - `shared/styles/game-kit.css` — the common card look incl. result panel and summary list; each game's own `styles/game.css` adds only its screens.
 
 Rules:

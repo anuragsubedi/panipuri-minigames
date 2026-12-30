@@ -424,3 +424,30 @@ Keep branch Pages and .nojekyll (D-025). Static responses have no reliable Git r
 - Eddy updates itself like Clack (D-046). The stamp tool is now `shared/tools/stamp.mjs <game folder>`. Clack keeps its own copy until someone works on Clack.
 - Reloads wait while music plays, during a lesson, or with a panel open.
 - Page zoom is limited as in D-040 and D-044, because every pinch would land on the rings.
+
+## D-059 · Spintune's built-in tunes are out of copyright
+
+- **Date** 2026-12-30
+- Every tune is traditional or was published before 1929, and typed by hand, because the site and the repo are public. The user first asked for modern songs and film and game scores; those melodies are copyrighted, so players load them from their own files.
+- 48 of the 55 were compared with a score or a published transcription. The seven that weren't are listed in the spec.
+
+## D-060 · Spintune's circles go in order of speed, with exact maths
+
+- **Date** 2026-12-30
+- A melody is a step curve (time across, semitones up). Circle n turns n times per loop, and its size and angle come from a formula summed over the notes. LoopSketch's Fourier code is not reused: it samples by distance along a line and sorts circles by size, so a held note would take no time.
+- Rests hold the previous pitch. A note counts as in tune when three quarters of its middle is within half a semitone.
+- A wrong guess costs points and adds circles. Three wrong guesses end the round at zero. Wrong names come from the same pack and never from a tune's `like` list.
+
+## D-061 · Spintune's sound is one computed loop
+
+- **Date** 2026-12-30
+- For each circle count, a pure function renders the whole loop to samples. The player crossfades between loops. It repeats without a seam, can be measured in Node, and avoids Safari's pitch automation.
+- Note attacks fade in only once more than about half the notes are in tune. Otherwise the rhythm names the tune at one circle.
+- Eddy's `keeper.js` (stuck iPhone audio, D-049) now has a second user and moved to `shared/js/`.
+
+## D-062 · Spintune vendors Basic Pitch
+
+- **Date** 2026-12-30
+- A second exception to D-001, asked for by the user: Spotify's Basic Pitch (Apache-2.0) turns a recording into notes. `games/spintune/vendor/` holds the prebuilt script and model with the licence, and `tools/vendor.sh` rebuilds them. Nothing outside Spintune may import them. They load only when someone converts a recording.
+- It runs in a worker, because on the main thread it froze the page for 2 to 16 seconds. It uses the graphics chip and falls back to the processor.
+- The notes are then reduced to one line, favouring high notes and small steps. One voice or instrument works well; full mixes are rough, and the page says so.

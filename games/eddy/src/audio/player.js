@@ -4,7 +4,7 @@ import { notesBetween } from '../play/sequence.js';
 import { shapeOf, tide } from '../play/shape.js';
 import { retime, startAt, tickAt, timeOf } from '../play/transport.js';
 import { createBank, createDesk } from './desk.js';
-import { createKeeper } from './keeper.js';
+import { createKeeper } from '../../../../shared/js/keeper.js';
 
 /**
  * @param {{piece: () => object, hour: () => number, onState?: () => void}} p
