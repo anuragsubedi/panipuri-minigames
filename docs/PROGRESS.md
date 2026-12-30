@@ -180,4 +180,4 @@ All seven apps share touch handling and a browser-zoom link in help. Phase and O
 ### 2026-12-30 — Backline backend noted (docs only)
 
 - The user's shared Cloudflare backend is live and bare (D-063). No game changed.
-- Next, if wanted: give Backline's source its own repo so agents can change and deploy it.
+- Its source is now in the private repo `anuragsubedi/backline`.
