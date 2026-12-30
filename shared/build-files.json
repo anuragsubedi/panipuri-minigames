@@ -248,5 +248,9 @@
     "games/pin-drop/src/ui/screens/reveal.js",
     "games/pin-drop/src/ui/screens/summary.js",
     "games/pin-drop/styles/game.css"
+  ],
+  "games/spintune": [
+    "games/spintune/src/tune/parse.js",
+    "games/spintune/src/tune/tunes.js"
   ]
 }
