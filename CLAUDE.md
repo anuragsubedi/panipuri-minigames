@@ -56,8 +56,8 @@ A Cloudflare Worker with a D1 database exists for anything the static site canno
 - **Today:** `GET /health` is public. Everything under `/v1/` needs `Authorization: Bearer $BACKLINE_API_KEY`. No feature routes, no tables, **no CORS**, so the games cannot call it from a browser yet.
 - **Adding a game feature:** propose it first. Use routes under `/v1/panipuri/`. A browser route must be public, so add it ahead of the key check with CORS for `https://anuragsubedi.github.io`, input validation and abuse limits.
 - **Never** put the key in this repo or in front-end code. Both are public.
-- **Source:** the private repo `anuragsubedi/backline` (not this one). Change Backline there and follow its `CLAUDE.md`. Ask the user before pushing its `main`, because that may deploy to production, and other projects rely on it.
-- **Deploying** needs the user's OK and Cloudflare access (their Cloudflare connector, or `npx wrangler login`). Cloud sessions with limited network access also need `backline.anuragsubedi.workers.dev` allowed to call it.
+- **Source:** the private repo `anuragsubedi/backline` (not this one). Change Backline there and follow its `CLAUDE.md`.
+- **Deploying:** a push to Backline's `main` deploys to production automatically (Cloudflare Workers Builds, no preview builds), so ask the user first; other projects rely on it. Database migrations do **not** run on push: run `npm run db:remote` with the user's OK and Cloudflare access. Cloud sessions with limited network access need `backline.anuragsubedi.workers.dev` allowed to call it.
 
 ## Code conventions
 

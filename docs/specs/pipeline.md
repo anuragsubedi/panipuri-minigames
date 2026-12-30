@@ -247,7 +247,7 @@ Optionally add issue templates (`.github/ISSUE_TEMPLATE/game.md`) so planned wor
 |---|---|
 | Add a bundler or framework (Vite, etc.) | `npm ci && npm run build` in CI; deps become allowed (new decision); output still `_site/` → nothing else changes |
 | A game needs an API key (e.g. Mapillary for Lost Lens) | Client-side keys are public by nature: use a restricted, domain-locked key. Inject at build from a secret only if the provider supports domain restriction; never commit it |
-| Needs a server (multiplayer, leaderboards, API-key proxy) | **Cloudflare Workers** (decided direction, D-022): a separate `workers/<name>/` folder with its own deploy job (`wrangler deploy`, 👤 Cloudflare API token secret), called from the static site via `fetch` with CORS limited to the Pages origin. Workers keep API keys server-side (e.g. Lost Lens/Mapillary). Durable Objects for realtime multiplayer |
+| Needs a server (multiplayer, leaderboards, API-key proxy) | The shared **Backline** Worker (D-022, D-063), in its own private repo, not in this one. Add routes under `/v1/panipuri/`, called from the static site via `fetch` with CORS limited to the Pages origin. A push to its `main` deploys it. Workers keep API keys server-side (e.g. Lost Lens/Mapillary). Durable Objects for realtime multiplayer |
 | Large assets (photos, audio) | Keep them in the repo while total < ~100 MB; beyond that, use Git LFS or a CDN bucket (decision) |
 
 ---
