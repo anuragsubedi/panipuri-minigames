@@ -48,6 +48,17 @@ A collection of small, self-contained browser minigames built with **vanilla HTM
 - **Release flow now (D-025):** work on the `live` branch; GitHub Pages serves it at https://anuragsubedi.github.io/panipuri-minigames/ (≈1 min after push). Run `npm test` before pushing; push only after the user OKs the change, because pushing publishes. `main` is an older snapshot; don't build on it. PR review and auto-merge (Architect agent) are long-term goals, not in use.
 - Keep replies **short**; it's a simple prototype. Once a feature is approved, finish it without extra review stops unless asked.
 
+## Backend: Backline (D-063)
+
+A Cloudflare Worker with a D1 database exists for anything the static site cannot do. It is the user's general-purpose backend, shared with other projects, so keep panipuri names out of its core code.
+
+- **URL:** https://backline.anuragsubedi.workers.dev · Worker `backline` · D1 `backline-db` (binding `DB`), TypeScript.
+- **Today:** `GET /health` is public. Everything under `/v1/` needs `Authorization: Bearer $BACKLINE_API_KEY`. No feature routes, no tables, **no CORS**, so the games cannot call it from a browser yet.
+- **Adding a game feature:** propose it first. Use routes under `/v1/panipuri/`. A browser route must be public, so add it ahead of the key check with CORS for `https://anuragsubedi.github.io`, input validation and abuse limits.
+- **Never** put the key in this repo or in front-end code. Both are public.
+- **Source is not in this repo** and has no repo of its own yet. Ask the user for the current Backline source before changing it, and do not redeploy from a rebuilt or older copy: other projects may rely on it.
+- **Deploying** needs the user's OK and Cloudflare access (their Cloudflare connector, or `npx wrangler login`). Cloud sessions with limited network access also need `backline.anuragsubedi.workers.dev` allowed to call it.
+
 ## Code conventions
 
 - **Single responsibility.** One module = one job. If a file needs "and" to describe it, split it.

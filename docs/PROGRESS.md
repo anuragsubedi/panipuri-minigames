@@ -30,7 +30,7 @@ After that, the remaining specs in `docs/specs/README.md`: Keyfall → Breakbenc
 
 Open repo-wide questions (user's call):
 - **No LICENSE file** in the public repo.
-- **Pipeline:** fast mode is live (push to `live` → Pages). Long-term CI/PR flow in `docs/specs/pipeline.md` (not implemented). Server features later via Cloudflare Workers (D-022).
+- **Pipeline:** fast mode is live (push to `live` → Pages). Long-term CI/PR flow in `docs/specs/pipeline.md` (not implemented). Server features via the Backline Worker (D-022, D-063); no game uses it yet.
 - **Phone-first goal (user):** start agent sessions from iOS/Android; today that means a cloud agent pushes to `live` and the user plays the public URL. Previews, smoke tests and the issue-driven flow are in the long-term plan.
 - **Architect agent:** long-term goal for when panipuri scales (`docs/specs/architect-agent.md`, D-026).
 - **`main` vs `live`:** `main` is an older snapshot; a PR `live → main` was opened for the harness overhaul. `live` is the repo's **default branch** (cloud agents clone it by default).
@@ -176,3 +176,8 @@ All seven apps share touch handling and a browser-zoom link in help. Phase and O
 - Basic Pitch run on audio for the first time: 25 of 26 notes on a piano MP3, 14 of 15 on a voice, and all 32 plus one extra on a synthetic mix. A real "Pop Goes the Weasel" recording matched its score. 12 seconds of audio took 11 to 31 seconds without a graphics chip.
 - 48 of 55 tunes compared with scores; three tunes corrected along the way.
 - The keeper for stuck iPhone audio moved from Eddy to `shared/js/`.
+
+### 2026-12-30 — Backline backend noted (docs only)
+
+- The user's shared Cloudflare backend is live and bare (D-063). No game changed.
+- Next, if wanted: give Backline's source its own repo so agents can change and deploy it.

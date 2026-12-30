@@ -451,3 +451,9 @@ Keep branch Pages and .nojekyll (D-025). Static responses have no reliable Git r
 - A second exception to D-001, asked for by the user: Spotify's Basic Pitch (Apache-2.0) turns a recording into notes. `games/spintune/vendor/` holds the prebuilt script and model with the licence, and `tools/vendor.sh` rebuilds them. Nothing outside Spintune may import them. They load only when someone converts a recording.
 - It runs in a worker, because on the main thread it froze the page for 2 to 16 seconds. It uses the graphics chip and falls back to the processor.
 - The notes are then reduced to one line, favouring high notes and small steps. One voice or instrument works well; full mixes are rough, and the page says so.
+
+## D-063 · The Workers backend is Backline, shared across projects
+
+- **Date** 2026-12-30
+- **Decision (user):** The backend foreseen in D-022 is now deployed as `backline` with D1 `backline-db`. It is general-purpose, not only for panipuri. It starts bare: a health check, a key for `/v1/`, an empty database.
+- The site stays static on GitHub Pages. Using the backend from a game is a separate, approved step. Details: `CLAUDE.md` → "Backend: Backline".
