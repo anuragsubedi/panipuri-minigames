@@ -38,16 +38,50 @@ You decide whether rings stay, partly or at all. Research first, compare real pr
 - Each layer is complete without the next one. Nobody should need a lesson to enjoy it.
 - No sequence of gestures should produce something ugly in the first two layers.
 - Calm and intricate can coexist: put the detail in the picture and the sound, not in the number of controls.
-- Visuals should show what the music is doing (4b). Respect reduced motion, and avoid flashing.
+- Visuals should show what the music is doing (4c). Respect reduced motion, and avoid flashing.
 - Don't claim health or focus benefits.
 
 **First-use test:** open, tap once, put the phone down. Is it still pleasant and still changing after 30 minutes?
 
 ## 4. Phase 1: research and prototypes
 
-Do this before rebuilding anything. Bring the user a short findings note and things to try.
+Do this before rebuilding anything. Bring the user a short findings note and things to try. Start with 4a. The interaction and visual concepts can use step 2's baseline as their music, so they needn't wait for a trained model.
 
-### 4a. Interaction
+### 4a. Generative engine and latent control (first)
+
+**[User]** This is the part they care about most, and it goes first. They know VAEs, diffusion, MIDI transformers and Bayesian methods, so share the reasoning and involve them in the model design.
+
+**The question:** does moving through a learned space beat well-designed musical rules with a few big controls? Test it. Don't assume it.
+
+The steps and ideas below were outlined to the user, who agreed to put them first. Details are yours to change, with a reason.
+
+**Step 1. Representation.** Encode a loop as steps and places on the current chord, as Eddy already does (`piece/`, `music/scales.js`). Output then stays in key by construction, and a model only has to learn rhythm, contour, density and how parts fit together. Settle loop length, parts, note length, accent and timing feel. Done when loops survive encoding and decoding, with tests.
+
+**Step 2. Rules baseline.** Chords, probability, Euclidean rhythms and slow modulation, seeded. Fold its many settings into a 2D map or a few macros. It costs almost nothing to load. This is the one to beat, so make it good. Done when it plays for 30 minutes unattended and the map is steerable.
+
+**Step 3. MusicVAE probe.** Run an existing model through Magenta.js in a worker. Measure download, load time, time per loop, memory and heat on a phone, smoothness of blends, and how much survives conversion to step 1's form. Judge whether it suits ambient at all. Done when there is a clear yes or no with numbers.
+
+**Step 4. Own small VAE.** Train on step 1's form, outside the site, and export for the browser.
+- **Data decides whether this is worth doing.** Loops made by step 2 can only teach it step 2's rules. Look for openly licensed MIDI, or ask the user for their own playing. Record every source and licence. If there is no good data, say so and stop here.
+- Tie some directions to things a listener can hear: density, syncopation, brightness, register. Check that they work, and that turning one doesn't move the rest.
+- Watch for a decoder that ignores the latent, and for empty regions that decode to rubbish.
+- Compare on held-out loops: reconstruction, variety, smoothness between neighbours, and copying from the training set.
+- This container has no GPU. A model this small might train on a CPU; otherwise ask the user where they can train, and give them one runnable script.
+
+**Step 5. Blind comparison.** Same sounds, same control surface, same length, labels hidden, order shuffled. Send the user audio, then playable pages. They pick by ear and by feel.
+
+**Choose a learned model only if** the user prefers it, its directions mean something to a listener, moves are smooth and in time, and download, heat and battery are fine on a phone. Load it only when used. Otherwise ship the baseline and say so. A "no" is a good result.
+
+**Ideas worth trying once something works**
+- **Self-playing as a pulled random walk.** The position wanders and is drawn gently back to a centre (an Ornstein-Uhlenbeck process). A touch moves the centre. Listening and steering become one mechanism, with speed of wander and strength of pull as the two deep controls. This works on the baseline's map too, so try it in step 2.
+- **Learning the user's taste** on the device, from what they keep or skip: a small preference model over the map, or a small model on top of the latent, as Magenta's [MidiMe](https://magenta.tensorflow.org/midi-me) does. Keep it private, visible and resettable.
+- **Shared with the picture:** the same position shapes the world (4c).
+
+**Solve either way:** change at bar lines; keep enough repetition to feel like a groove; make results repeatable from a seed and a path, so links still work.
+
+Write each step up in a few lines in `docs/`: what was tried, numbers, what it sounded like to the user, and the decision.
+
+### 4b. Interaction
 
 Make at least three concepts that differ in kind, not in colour. One may keep rings. Starting points [Idea]:
 
@@ -58,34 +92,20 @@ Make at least three concepts that differ in kind, not in colour. One may keep ri
 
 Show each as a screenshot or a tiny playable page. Judge them on the first-use test, clarity on a phone, depth and originality. Recommend one.
 
-### 4b. Visual direction
+### 4c. Visual direction
 
 **[User]** Generative, intricate, and inspired by the earlier experiment. Everything below is **[Idea]**.
 
 - **A world with memory.** Music changes the structure itself, and changes last. A note can leave a mark, a dense passage builds strain, a quiet one repairs it. This is the main thing to borrow. A picture that only pulses with the volume is what we want to leave behind.
 - **A place, not an object.** Fill the frame with a world that has depth, texture, light and detail at every scale. Avoid a single flat-shaded shape floating in a dark void with technical labels around it.
 - **Calm by default.** The source is fierce, and Eddy's default use is rest. In the Listen layer, favour slow growth, folding, drifting and repair. Fracture and collapse belong to dense music, or to a user who pushes there. Breaking can be slow and quiet too.
-- **One state for both.** The position that steers the music (4c) should steer the world too, so moving through one is seen in the other.
+- **One state for both.** The position that steers the music (4a) should steer the world too, so moving through one is seen in the other.
 - **Intricacy from structure:** panels, lattices, glyphs, terrain or cloth with fine detail at several scales. Not piled-up effects.
 - **Touchable.** If the world is also the interface, parts you can press must read as such. If it isn't, controls stay out of its way.
 - **Safe and light:** no strobing at any setting, reduced motion respected, steady on a phone for 30 minutes. Fine lines and small text vanish at phone width, so design there first. Sound has priority over frames.
 - **Original:** borrow principles, not the video's imagery, lettering or scenes.
 
-At least one concept in 4a should be built on this direction. Compare it, moving and with sound, against a simpler one. The judge scores the picture on its own merits, never as an improvement on the earlier experiment.
-
-### 4c. Generative engine and latent control
-
-**The question:** does moving through a learned space beat well-designed musical rules with a few big controls? Test it. Don't assume it.
-
-Compare these with the same sounds and the same simple control surface:
-
-1. **Baseline, no learning:** a rule-based generator (chords, probability, Euclidean rhythms, slow modulation), with its many settings folded into a 2D map or a few macros. It costs almost nothing to load and is fully controllable.
-2. **Existing small model:** MusicVAE through Magenta.js. It runs in a browser and blends between patterns.
-3. **Own small model:** a VAE on short loops, trained outside the site and exported for the browser. Synthetic loops from option 1 avoid licensing questions, but the model can then only learn what the rules already do. The user knows VAEs, diffusion and MIDI transformers, so involve them in this design. This container has no GPU that we know of; ask before assuming they can train it elsewhere.
-
-**Choose a learned model only if** it sounds better or feels better than the baseline, its directions mean something to a listener, moves are smooth and in time, and it is acceptable on a phone for download, heat and battery. Load it only when used. Otherwise ship the baseline and say so.
-
-**Things to solve either way:** keep output in key; change at bar lines; keep enough repetition to feel like a groove; make results repeatable from a seed so links still work.
+At least one concept in 4b should be built on this direction. Compare it, moving and with sound, against a simpler one. The judge scores the picture on its own merits, never as an improvement on the earlier experiment.
 
 ### 4d. Leads
 
@@ -175,5 +195,5 @@ Read `CLAUDE.md`, `docs/PROGRESS.md`, `eddy.md` (this folder), D-052 to D-058, a
 
 1. Read section 6's files and play the live version on a phone-sized screen.
 2. Send the user a short plan for Phase 1 and wait for their OK.
-3. Do the research, build the concepts and the generator comparison, and bring back something to see and hear.
+3. Start with 4a: representation, then the rules baseline. Let the user hear it before going on to the models. Then the interaction and visual concepts.
 4. Agree the direction and the judge's rubric. Then build.
