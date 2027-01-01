@@ -21,7 +21,7 @@ You decide whether rings stay, partly or at all. Research first, compare real pr
 - Don't "force the user to do a lot of work to create something that they'd actually enjoy". The default use is a "relaxing, calming, focusing, or enjoyable experience".
 - Keep finer controls and experimental features for power users.
 - Seriously research a lightweight, novel generative MIDI framework with latent manipulation as an interaction tool. Look at what others have built for ambient, dub, techno and modular music.
-- For the visuals, take inspiration from their earlier experiment: a real-time generative picture prompted by the video for "T69 Collapse" by Aphex Twin (directed by Weirdcore, [video](https://youtu.be/SqayDnQ2wmw)). It lives in a private repo; the user will name it when they start the session.
+- For the visuals, take inspiration from their earlier experiment: a real-time generative picture prompted by the video for "T69 Collapse" by Aphex Twin (directed by Weirdcore, [video](https://youtu.be/SqayDnQ2wmw)). It lives in a private repo; the user will name it when they start the session. They find the idea novel and great, and the current result poor. **Take the idea, not the look or the code.**
 - Stress-test the system against a real track, with a separate subagent judging (section 7).
 
 ## 3. Design brief
@@ -63,6 +63,7 @@ Show each as a screenshot or a tiny playable page. Judge them on the first-use t
 **[User]** Generative, intricate, and inspired by the earlier experiment. Everything below is **[Idea]**.
 
 - **A world with memory.** Music changes the structure itself, and changes last. A note can leave a mark, a dense passage builds strain, a quiet one repairs it. This is the main thing to borrow. A picture that only pulses with the volume is what we want to leave behind.
+- **A place, not an object.** Fill the frame with a world that has depth, texture, light and detail at every scale. Avoid a single flat-shaded shape floating in a dark void with technical labels around it.
 - **Calm by default.** The source is fierce, and Eddy's default use is rest. In the Listen layer, favour slow growth, folding, drifting and repair. Fracture and collapse belong to dense music, or to a user who pushes there. Breaking can be slow and quiet too.
 - **One state for both.** The position that steers the music (4c) should steer the world too, so moving through one is seen in the other.
 - **Intricacy from structure:** panels, lattices, glyphs, terrain or cloth with fine detail at several scales. Not piled-up effects.
@@ -70,7 +71,7 @@ Show each as a screenshot or a tiny playable page. Judge them on the first-use t
 - **Safe and light:** no strobing at any setting, reduced motion respected, steady on a phone for 30 minutes. Fine lines and small text vanish at phone width, so design there first. Sound has priority over frames.
 - **Original:** borrow principles, not the video's imagery, lettering or scenes.
 
-At least one concept in 4a should be built on this direction. Compare it, moving and with sound, against a simpler one.
+At least one concept in 4a should be built on this direction. Compare it, moving and with sound, against a simpler one. The judge scores the picture on its own merits, never as an improvement on the earlier experiment.
 
 ### 4c. Generative engine and latent control
 
