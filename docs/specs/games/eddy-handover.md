@@ -21,6 +21,7 @@ You decide whether rings stay, partly or at all. Research first, compare real pr
 - Don't "force the user to do a lot of work to create something that they'd actually enjoy". The default use is a "relaxing, calming, focusing, or enjoyable experience".
 - Keep finer controls and experimental features for power users.
 - Seriously research a lightweight, novel generative MIDI framework with latent manipulation as an interaction tool. Look at what others have built for ambient, dub, techno and modular music.
+- For the visuals, take inspiration from their earlier experiment: a real-time generative picture prompted by the video for "T69 Collapse" by Aphex Twin (directed by Weirdcore, [video](https://youtu.be/SqayDnQ2wmw)). It lives in a private repo; the user will name it when they start the session.
 - Stress-test the system against a real track, with a separate subagent judging (section 7).
 
 ## 3. Design brief
@@ -37,7 +38,7 @@ You decide whether rings stay, partly or at all. Research first, compare real pr
 - Each layer is complete without the next one. Nobody should need a lesson to enjoy it.
 - No sequence of gestures should produce something ugly in the first two layers.
 - Calm and intricate can coexist: put the detail in the picture and the sound, not in the number of controls.
-- Visuals should show what the music is doing. Respect reduced motion, and avoid flashing.
+- Visuals should show what the music is doing (4b). Respect reduced motion, and avoid flashing.
 - Don't claim health or focus benefits.
 
 **First-use test:** open, tap once, put the phone down. Is it still pleasant and still changing after 30 minutes?
@@ -57,7 +58,21 @@ Make at least three concepts that differ in kind, not in colour. One may keep ri
 
 Show each as a screenshot or a tiny playable page. Judge them on the first-use test, clarity on a phone, depth and originality. Recommend one.
 
-### 4b. Generative engine and latent control
+### 4b. Visual direction
+
+**[User]** Generative, intricate, and inspired by the earlier experiment. Everything below is **[Idea]**.
+
+- **A world with memory.** Music changes the structure itself, and changes last. A note can leave a mark, a dense passage builds strain, a quiet one repairs it. This is the main thing to borrow. A picture that only pulses with the volume is what we want to leave behind.
+- **Calm by default.** The source is fierce, and Eddy's default use is rest. In the Listen layer, favour slow growth, folding, drifting and repair. Fracture and collapse belong to dense music, or to a user who pushes there. Breaking can be slow and quiet too.
+- **One state for both.** The position that steers the music (4c) should steer the world too, so moving through one is seen in the other.
+- **Intricacy from structure:** panels, lattices, glyphs, terrain or cloth with fine detail at several scales. Not piled-up effects.
+- **Touchable.** If the world is also the interface, parts you can press must read as such. If it isn't, controls stay out of its way.
+- **Safe and light:** no strobing at any setting, reduced motion respected, steady on a phone for 30 minutes. Fine lines and small text vanish at phone width, so design there first. Sound has priority over frames.
+- **Original:** borrow principles, not the video's imagery, lettering or scenes.
+
+At least one concept in 4a should be built on this direction. Compare it, moving and with sound, against a simpler one.
+
+### 4c. Generative engine and latent control
 
 **The question:** does moving through a learned space beat well-designed musical rules with a few big controls? Test it. Don't assume it.
 
@@ -71,7 +86,7 @@ Compare these with the same sounds and the same simple control surface:
 
 **Things to solve either way:** keep output in key; change at bar lines; keep enough repetition to feel like a groove; make results repeatable from a seed so links still work.
 
-### 4c. Leads
+### 4d. Leads
 
 A quick scan only. Read the sources before relying on any of it.
 
@@ -150,6 +165,7 @@ Read `CLAUDE.md`, `docs/PROGRESS.md`, `eddy.md` (this folder), D-052 to D-058, a
 - Commit under the user's GitHub identity, as in the git log, with no Claude author or co-author line.
 - One commit per step. Run `npm test` before pushing.
 - Plain HTML, CSS and JavaScript, no build step. The user is open to libraries: check the licence, vendor the file, record the decision.
+- This repo is public. Don't copy code, pictures or details from the user's private repos into it without their OK.
 - Original name, art and layout (D-006). No copyrighted music in the repo or on the site.
 - Keep replies short. On long tasks, give a very short status about every two minutes.
 - Record choices in `docs/DECISIONS.md` from the next free number. Design, art and architecture are yours to decide, including the name.
