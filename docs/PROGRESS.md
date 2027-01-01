@@ -12,7 +12,7 @@
 - **Phase** — check touch interaction and sound on a phone (D-036).
 - **LoopSketch** — exact touch controls alongside Photo edges, Silhouette and Nepal (D-037, D-038). Physical phone camera capture still needs a check.
 - **Clack v0.1 (early)** — 3D domino room, live for playtesting at the user's request (D-041 to D-043). Tested in headless Chromium and Node only: sound by ear, touch feel, heat and frame rate on a real iPhone or iPad are open.
-- **Eddy v0.1** — rings of slow music, published to `live` on 2026-12-29 for the user's review (D-052 to D-058, spec `docs/specs/games/eddy.md`). Tested in headless Chromium with touch emulation and measured by script. **Never run on an iPhone or iPad; awaiting the user's review.**
+- **Eddy v0.1** — rings of slow music, published to `live` on 2026-12-29 for the user's review (D-052 to D-058, spec `docs/specs/games/eddy.md`). Tested in headless Chromium with touch emulation and measured by script. **Reviewed by the user: too much like a toy.** A rethink is planned in `docs/specs/games/eddy-handover.md`.
 - **Spintune v0.2** — a workbench for taking a melody apart into circles; the guessing game is gone (D-059 to D-067). Tested in headless Chromium from 320 px phones to 1280×800, light and dark. The user has run v0.1 on an iPhone. **Still open on a real phone:** choosing an MP3, pinch in the large view, sound after locking the screen.
 - 326 tests passing (`npm test`).
 - `README.md` + `start.command` for non-technical players.
