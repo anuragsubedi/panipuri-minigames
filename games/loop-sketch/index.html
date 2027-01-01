@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>LoopSketch · panipuri</title>
+    <meta
+      name="description"
+      content="Draw Nepal and photos with rotating Fourier circles, right in your browser."
+    />
+    <link rel="stylesheet" href="../../shared/styles/tokens.css" />
+    <link rel="stylesheet" href="../../shared/styles/base.css" />
+    <link rel="stylesheet" href="./styles/app.css" />
+    <script type="module" src="./src/main.js"></script>
+    <script type="module" src="../../shared/js/play-touch.js"></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="../../"><span class="brand__mark" aria-hidden="true"></span>panipuri</a>
+      <span class="topbar__sep" aria-hidden="true">/</span>
+      <span class="topbar__title">LoopSketch</span>
+      <a class="topbar__how" href="./how.html">How it works</a>
+    </header>
+    <main>
+      <div class="stage">
+        <canvas aria-label="Fourier reconstruction"></canvas>
+        <div class="badge"><span id="source">Nepal</span><span id="strokes"></span></div>
+        <div class="key">
+          <label><input id="preview" type="checkbox" checked /> Trace</label
+          ><label><input id="arms" type="checkbox" checked /> Epicycles</label>
+        </div>
+      </div>
+      <section>
+        <div class="sources">
+          <button id="example" aria-pressed="true">Nepal</button>
+          <button id="choose">Choose image</button>
+          <button id="camera">Camera</button>
+          <input type="file" id="library" accept="image/*" hidden />
+          <input type="file" id="capture" accept="image/*" capture="environment" hidden />
+        </div>
+        <p id="status" role="status">Opening outline…</p>
+        <div id="cleanup" hidden>
+          <label class="trace-mode" for="trace-mode"
+            >Trace mode
+            <select id="trace-mode">
+              <option value="edges">Photo edges</option>
+              <option value="illustration">Illustration</option>
+              <option value="silhouette">Silhouette</option>
+            </select>
+          </label>
+          <label for="smooth">Simplify <output>2</output></label
+          ><input id="smooth" type="range" min="0" max="6" value="2" />
+        </div>
+        <div class="settings">
+          <div class="circle-controls">
+            <label for="count">Circles</label>
+            <div class="circle-buttons">
+              <button id="halve" aria-label="Halve circle count">÷2</button>
+              <button id="subtract" aria-label="Subtract one circle">−</button>
+              <input id="count" type="number" inputmode="numeric" min="1" max="1023" step="1" value="5" />
+              <button id="add" aria-label="Add one circle">+</button>
+              <button id="double" aria-label="Double circle count">×2</button>
+            </div>
+            <div class="circle-scale">
+              <span aria-hidden="true">1</span>
+              <input id="count-slider" aria-label="Coarse circle count" type="range" min="0" max="40" value="4" />
+              <span aria-hidden="true">1023</span>
+            </div>
+            <output id="count-announcement" class="visually-hidden"></output>
+          </div>
+          <div>
+            <label for="speed">Draw speed <output>1×</output></label
+            ><input id="speed" type="range" min=".25" max="4" step=".25" value="1" />
+          </div>
+        </div>
+        <div class="transport">
+          <button id="play">Pause</button><button id="replay">↻ Replay</button
+          ><input
+            id="position"
+            aria-label="Drawing progress"
+            type="range"
+            min="0"
+            max="1"
+            value="0"
+            step=".001"
+          />
+        </div>
+        <p>Images stay on this device. For a cleaner trace, crop close and use even lighting.</p>
+      </section>
+    </main>
+  </body>
+</html>

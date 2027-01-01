@@ -18,8 +18,9 @@ A small arcade of quick, satisfying browser minigames that test perception and m
 |---|-------------|---------------------|------------------------------------------|
 | 1 | Hue Recall  | `games/hue-recall/` | **v0.1 shipped.** Polish parked by user (D-014). |
 | 2 | Glimpse     | `games/glimpse/`    | **v0.1 shipped.** |
+| 3 | Beatween    | `games/beatween/`   | **v0.1 shipped** (tool; spec in `docs/specs/games/beatween.md`). |
 
-Future games and toys (proposals, ranked): see [`GAME-SPECS.md`](GAME-SPECS.md).
+Future games and toys (proposals, ranked): see [`specs/README.md`](specs/README.md).
 
 ---
 
@@ -120,3 +121,34 @@ Intro ──▶ [ Ready ──▶ Flash ──▶ Guess ──▶ Round result ]
 ### Out of scope for v0.1
 
 Shapes other than dots, colored distractors, timed streak mode, persistence.
+
+## Phase and LoopSketch · toys for review
+
+| Toy | Start | Explore |
+| --- | --- | --- |
+| Phase | Resonance, muted | Tap a moving element to change its rhythm. Switch scenes or drag a double pendulum joint and release it. |
+| LoopSketch | Nepal outline | Trace a local photo, adjust the circle count and replay at different speeds. |
+
+Both are open-ended, with no rounds, scores or difficulty levels. No uploads, accounts, or server processing. Photo tracing targets silhouettes and high contrast, with no semantic object recognition.
+
+## Spintune · take a melody apart into circles
+
+A toy, with no score. A melody is drawn and played by turning circles. Spec: `docs/specs/games/spintune.md`.
+
+- **Bench:** one tune, 1 to 300 circles, labelled pitch and time, the real notes, a chart of circle sizes, waves, and a build-up from one circle to all.
+- **Large view:** the circles alone, with pinch, drag and follow the pen. Any circle can be looked at and left out.
+- **Settings:** speed, key, octave, tone, and how much of the tune loops.
+- **Tunes:** 55 in six groups, with search. Your own from a MIDI file or a recording, cut to 4 to 16 seconds on the device.
+- **Out of scope:** a guessing game (D-064), copyrighted tunes built in, YouTube import (D-067), accounts.
+
+## Clack · 3D domino room (early version)
+
+A sandbox, with no score or timer. Fill a furnished room with dominoes, push one, watch and listen.
+
+- **Two modes:** View (look, watch, topple, change nothing) and Sandbox (your own room, empty at first).
+- **Tools (0.4):** Select, Place, Draw, Erase, Shapes, with height, joins, bendable lines, guide dots and a ghost of the last fall.
+- **Build:** freehand lines that climb furniture and bridge each other, ready-made shapes, words, pictures, photos, walls, pyramids, blocks, towers, branching trees and balls. Repeat a line in a ring. Four finishes.
+- **Play:** real rigid-body physics, automatic film camera, the player's own camera positions, slow motion.
+- **Keep:** autosave and named builds on the device; share links that contain the whole build.
+- **Later:** a size setting for buttons and text, inside the game.
+- **Next:** bigger showpieces, feedback from play on real phones and tablets, then the toy-car track game as its own toy.

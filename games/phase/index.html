@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <title>Phase · panipuri</title>
+    <link rel="stylesheet" href="../../shared/styles/tokens.css" />
+    <link rel="stylesheet" href="../../shared/styles/base.css" />
+    <link rel="stylesheet" href="styles/app.css" />
+    <script type="module" src="./src/main.js"></script>
+    <script type="module" src="../../shared/js/play-touch.js"></script>
+  </head>
+  <body>
+    <main>
+      <canvas
+        aria-label="Concentric rings of bouncing spheres. Tap to hide or restore controls."
+      ></canvas>
+      <svg id="mechanism" aria-hidden="true"></svg>
+      <div id="cue" aria-live="polite"></div>
+      <svg id="axes" viewBox="-42 -42 84 84" role="img" aria-label="Camera orientation. Y is vertical.">
+        <circle r="2" fill="#d7d7e0" />
+      </svg>
+      <header>
+        <a class="back" href="../../" aria-label="Back to Panipuri">‹</a
+        ><strong
+          ><svg viewBox="0 0 36 36" stroke-width="2.3">
+            <ellipse cx="18" cy="25" rx="16" ry="7" stroke="#9354ff" />
+            <ellipse cx="18" cy="18" rx="16" ry="7" stroke="#ff3983" />
+            <ellipse cx="18" cy="11" rx="16" ry="7" stroke="#ffb74e" /></svg
+          >Phase</strong
+        ><a class="about" href="./how.html">How it works</a>
+        <button id="sound">
+          <svg viewBox="0 0 24 24">
+            <path d="M3 9h4l5-4v14l-5-4H3Z" />
+            <path id="waves" d="M16 10l5 5m0-5-5 5" /></svg
+          ><span>Sound off</span>
+        </button>
+      </header>
+      <section id="chooser">
+        <button id="prev" aria-label="Previous scene">‹</button><button id="title"></button
+        ><button id="next" aria-label="Next scene">›</button>
+      </section>
+      <section id="modes">
+        <button data-n="1">Solo</button><button data-n="2" aria-pressed="true">Twins</button
+        ><button data-n="25">Swarm</button>
+      </section>
+      <section id="camera">
+        <button id="spin" aria-pressed="false">Auto orbit</button><button id="home">Reset view</button>
+      </section>
+      <section id="menu" hidden></section>
+      <footer>
+        <span id="angles"></span>
+        <input
+          type="range"
+          min="0"
+          max="48"
+          step=".001"
+          value="0"
+          aria-label="Loop position in seconds"
+        />
+        <nav>
+          <button id="play" title="Pause (Space)" aria-label="Pause">
+            <svg viewBox="0 0 24 24"><path d="M5 4h5v16H5zm9 0h5v16h-5z" /></svg>
+          </button>
+          <button id="reset" title="Restart (R)" aria-label="Restart">
+            <svg viewBox="0 0 24 24"><path d="M4 4v6h6M4 10a8.3 8.3 0 1 1 .9 6" /></svg>
+          </button>
+          <button id="share">Share</button>
+          <button id="speed" title="Change playback speed">1×</button>
+          <button id="settings" aria-label="Customize">
+            <svg viewBox="0 0 24 24">
+              <path d="M3 6h8m5 0h5M3 12h3m5 0h10M3 18h10m5 0h3" />
+              <circle cx="13.5" cy="6" r="2.5" />
+              <circle cx="8.5" cy="12" r="2.5" />
+              <circle cx="15.5" cy="18" r="2.5" />
+            </svg></button
+          ><button id="focusMode" title="Hide controls (H). Tap to restore." aria-label="Hide controls">
+            <svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5" /></svg>
+          </button>
+        </nav>
+      </footer>
+      <aside hidden>
+        <div><strong>Customize</strong><button id="close" aria-label="Close">✕</button></div>
+        <div id="releaseAngles">
+          <label
+            >Angle spacing<select id="spacing">
+              <option value=".001">0.001°</option>
+              <option value=".06" selected>0.06°</option>
+              <option value=".5">0.5°</option>
+              <option value="2">2°</option>
+            </select></label
+          >
+          <label
+            >Trail length<select id="duration">
+              <option value="1">1 s</option>
+              <option value="3.6" selected>3.6 s</option>
+              <option value="7">7 s</option>
+            </select></label
+          >
+          <label for="armA">Release angle A <output>315°</output></label
+          ><input type="range" id="armA" min="0" max="360" step="1" value="315" />
+          <label for="armB">Release angle B <output>15°</output></label
+          ><input type="range" id="armB" min="0" max="360" step="1" value="15" />
+          <small
+            >Both angles start at the top and increase clockwise. Changing either restarts the
+            swing.</small
+          >
+        </div>
+        <label for="number">Rings <output>22</output></label
+        ><input type="range" id="number" min="5" max="32" value="22" />
+        <label for="lift">Bounce height <output>100%</output></label
+        ><input id="lift" type="range" min="25" max="150" value="100" />
+        <label for="vol">Volume <output>65%</output></label
+        ><input id="vol" type="range" value="65" />
+        <label
+          >Scale<select id="notes">
+            <option>Pentatonic</option>
+            <option>Major</option>
+            <option>Minor</option>
+            <option>Whole tone</option>
+            <option>Hirajoshi</option>
+          </select></label
+        >
+        <label
+          >Palette<select id="colors">
+            <option>Sunset</option>
+            <option>Ocean</option>
+            <option>Aurora</option>
+            <option>Silver</option>
+            <option>Ember</option>
+            <option>Iris</option>
+          </select></label
+        >
+        <label
+          >Axes and scene hints<select id="guides">
+            <option>On</option>
+            <option>Off</option>
+          </select></label
+        >
+        <small
+          >Drag to orbit. Pinch, twist or slide two fingers to zoom, roll or pan. On desktop, use the
+          wheel, Alt-drag or Shift-drag. Tap to hide controls.</small
+        >
+      </aside>
+    </main>
+  </body>
+</html>

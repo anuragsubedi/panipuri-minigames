@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>How LoopSketch works · panipuri</title>
+    <meta
+      name="description"
+      content="Draw Nepal and photos with rotating circles."
+    />
+    <link rel="stylesheet" href="../../shared/styles/tokens.css" />
+    <link rel="stylesheet" href="../../shared/styles/base.css" />
+    <link rel="stylesheet" href="../../shared/styles/doc.css" />
+    <style>
+      body {
+        --doc-accent: #e0861a;
+        --doc-accent-2: #2a7fd0;
+      }
+      @media (prefers-color-scheme: dark) {
+        body {
+          --doc-accent: #ffb547;
+          --doc-accent-2: #82c8ff;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="../../"><span class="brand__mark" aria-hidden="true"></span>panipuri</a>
+      <span class="topbar__sep" aria-hidden="true">/</span>
+      <a class="topbar__title" href="./">LoopSketch</a>
+      <span class="topbar__how">How it works</span>
+    </header>
+
+    <main class="doc">
+      <h1>How LoopSketch works</h1>
+      <script type="module" src="../../shared/js/build-info.js"></script>
+      <details>
+        <summary>What’s new &amp; build ID</summary>
+        <p id="build-info">Checking build…</p>
+        <p>Scroll with one finger and adjust circles without resizing the page. Play mode limits accidental page zoom on touchscreens.</p>
+        <p>28 Dec 2026 · Exact circle counts and optional on-device Illustration tracing for photos (35a7f63, efe2767).</p>
+        <p>The build ID identifies the app and shared files served here.</p>
+      </details>
+      <p><a href="./?zoom=browser">Open with browser zoom</a> · Pinch to magnify the page. Some game gestures may scroll instead.</p>
+      <p class="doc__lede">
+        Draw Nepal and photos with rotating circles. Add circles to sharpen the drawing.
+      </p>
+      <a class="doc__play" href="./">Open LoopSketch</a>
+
+      <h2>From a photo to a line</h2>
+      <p>
+        Choose a photo or open the camera. Photo edges smooths the grayscale image and follows connected
+        changes in brightness. Thresholds adapt across the photo so subtler lines, such as palm creases,
+        can survive beside stronger edges. Use Silhouette for a solid shape on a plain, contrasting
+        background. Raise Simplify to suppress texture, or lower it to keep finer lines. Photos stay on
+        this device.
+      </p>
+      <p>Illustration draws more fine contours and looks for a front-facing face on your device.
+        Try 64 circles for a clearer portrait. A close crop helps with distant subjects and busy backgrounds.
+        Switch trace modes to cancel processing. All modes reuse the same image and settings.</p>
+      <h2>From a line to circles</h2>
+      <p>
+        The pale line is the trace. Each stroke gets 1,024 evenly spaced samples. A Fourier transform
+        turns these into rotating vectors ordered by size. Their sum places the gold pen at the end of
+        the chain. It lifts between strokes, including open lines.
+      </p>
+      <p>
+        Tap − or + to change the count by one, or use ÷2 or ×2 for bigger changes. Halving an odd number
+        rounds up. The circle slider gives low counts extra room. Tap the number to enter any count
+        from 1 to 1,023. Pause and move the progress slider to inspect a detail at your chosen count.
+      </p>
+      <h2>Map credit</h2>
+      <p>
+        Nepal boundary from the Survey Department of Nepal,
+        <a href="https://data.humdata.org/dataset/cod-ab-npl">OCHA HDX COD-AB v02 (2024)</a>,
+        <a href="https://creativecommons.org/licenses/by/3.0/igo/">CC BY 3.0 IGO</a>. Adapted from Pin
+        Drop’s map by scaling and resampling the national outline.
+      </p>
+    </main>
+  </body>
+</html>

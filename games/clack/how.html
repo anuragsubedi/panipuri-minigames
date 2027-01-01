@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>How Clack works · panipuri</title>
+    <meta name="description" content="Build with thousands of dominoes in a 3D room, then knock them all down." />
+    <link rel="stylesheet" href="../../shared/styles/tokens.css" />
+    <link rel="stylesheet" href="../../shared/styles/base.css" />
+    <link rel="stylesheet" href="../../shared/styles/doc.css" />
+    <style>
+      body { --doc-accent: #d8451f; --doc-accent-2: #27506a; }
+      @media (prefers-color-scheme: dark) { body { --doc-accent: #ff8a5c; --doc-accent-2: #8fc7e0; } }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="../../"><span class="brand__mark" aria-hidden="true"></span>panipuri</a>
+      <span class="topbar__sep" aria-hidden="true">/</span>
+      <a class="topbar__title" href="./">Clack</a>
+      <span class="topbar__how">How it works</span>
+    </header>
+
+    <main class="doc">
+      <h1>How Clack works</h1>
+      <script type="module" src="../../shared/js/build-info.js"></script>
+      <details>
+        <summary>What’s new &amp; build ID</summary>
+        <p id="build-info">Checking build…</p>
+        <p>29 Dec 2026 · v0.4.1 Sound that a phone cuts off comes back by itself, or on your next tap.</p>
+        <p>29 Dec 2026 · v0.4 Tools for building by hand: Select, Place, Draw, Erase and Shapes. Height, lines that join and bend, Fill the gap, guide dots, and a ghost of the last fall. The game also updates itself when you come back to it.</p>
+        <p>28 Dec 2026 · v0.3 View, where nothing can change, and Sandbox, your own empty room. Dragging keeps the room under your finger, a Turn button, and a page that never zooms.</p>
+        <p>28 Dec 2026 · v0.2 Three bigger builds: Full house, Galaxy and Skyline. Evening light is brighter.</p>
+        <p>28 Dec 2026 · v0.1 early version, open for playtesting. A room with two tables, a sideboard and a stool, real physics, four finishes, three kinds of light and sound that follows every knock.</p>
+        <p>The build ID identifies the app and shared files served here.</p>
+      </details>
+      <p class="doc__lede">Stand thousands of dominoes up around a room, then push one.</p>
+      <a class="doc__play" href="./">Open Clack</a>
+
+      <h2>View and Sandbox</h2>
+      <p>The switch above the toolbar has two sides.</p>
+      <p><b>View</b> is for watching. Look around as much as you like: nothing you touch can change a build, and only the Topple button starts a fall. Pick a ready-made build under <b>Builds</b>, or <b>Edit a copy</b> to take it into your sandbox.</p>
+      <p><b>Sandbox</b> is your own room. It starts empty and keeps what you make. <b>Clear room</b> takes you back to a blank room. It leaves saved builds alone, and Undo brings everything back.</p>
+      <h2>Build</h2>
+      <p>One tool is active at a time, and two fingers always move the view.</p>
+      <p><b>Select:</b> tap a piece to pick it, then drag it, or turn, resize, raise, copy or delete it. A picked line has green dots. Drag a dot to bend the line, or tap it to raise just that point.</p>
+      <p><b>Place:</b> each tap adds one domino. Tap next to another and it joins the chain at the right distance. Tap a domino itself to carry its line on.</p>
+      <p><b>Draw:</b> drag to make a line. Near another line's end, a green ring shows that they will join, at any height. Lines climb onto furniture and bridge over each other. Going down takes about one domino of distance for every third of a domino of height, so a line that leaves a table too soon loops down to the floor.</p>
+      <p><b>Erase:</b> tap or rub dominoes away. A line splits where you cut it.</p>
+      <p><b>Shapes:</b> pick a picture, then tap where it goes. <b>Dots</b> are guides: tap for one, or drag for a dotted line. Nothing ever touches them.</p>
+      <p><b>Height</b> counts in dominoes. Everything raised stands on steps and posts that are really there.</p>
+      <h2>Look around</h2>
+      <p>Drag to slide the room under your finger. Pinch to zoom, and twist two fingers to turn. Drag the round <b>Turn</b> button to turn and tilt with one thumb. Double-tap a table or the floor to go there. Two fingers always move the camera, also while drawing.</p>
+      <p>With a mouse, drag slides, right-drag or Shift-drag turns, and the wheel zooms. Arrow keys turn and V switches sides. In Sandbox, S, P, D and X pick a tool, Space topples and Cmd or Ctrl+Z undoes.</p>
+
+      <h2>Shapes and style</h2>
+      <p><b>Shapes</b> has ready-made lines, words, pictures, your own photo, walls, pyramids and trees that split one push into many. <b>Style</b> sets finish, colour, size and gap. <b>Repeat drawing</b> copies each line in a ring.</p>
+
+      <h2>Topple</h2>
+      <p>The camera films the fall by itself. Drag to take over, or pick another camera at the bottom. Under <b>Shots</b> you can place your own cameras, and the film cuts to each one as the dominoes get there. </p>
+      <p>Topple gives one push, like a finger would, and only the dominoes carry it on. A gap that is too wide stops the chain, and an arrow shows where. To choose which domino gets the push, tap it in Sandbox and then tap the flag. After a chain stops you can tap any standing domino to push that one. Some ready-made builds, like Full house, need several pushes, and an arrow marks each.</p>
+
+      <h2>Build on the last fall</h2>
+      <p>Pick any tool after or during a fall and the build stands back up. What the fall left behind stays as a faint ghost: the path of each ball, where it stopped, and dominoes that were knocked away. Build against it, then topple everything from the start. The same build and push always give the same path. Once you change a piece from that fall, the ghost turns grey. <b>Last fall</b> hides it.</p>
+      <p>When a chain stops at a gap, <b>Fill the gap</b> adds the missing dominoes.</p>
+      <h2>What’s real</h2>
+      <p>Each domino that falls is a solid body in a physics engine. Nothing is played back, so a build can fail, just like on a real table. Dominoes far from the action wait as scenery until the fall reaches them, which is how a phone can hold so many. Gravity is a third of the real strength for this size, so the fall is slow enough to watch. Dominoes in stacks are lighter than loose ones.</p>
+      <p>The sounds are made on your device from the speed of each knock, the finish of the domino and what it lands on.</p>
+      <p>Builds and photos stay on this device. <b>Share a link</b> puts the whole build inside the link itself.</p>
+
+      <h2>If it runs slowly</h2>
+      <p>Graphics adjust by themselves, or you can choose under Menu. A very wide fall runs in slow motion when your device can’t keep up. <b>Show numbers</b> in the menu displays the frame rate.</p>
+      <p>Built with <a href="https://threejs.org/">three.js</a> (MIT) and <a href="https://rapier.rs/">Rapier</a> (Apache 2.0).</p>
+    </main>
+  </body>
+</html>

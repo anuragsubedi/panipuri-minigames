@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>How Phase works · panipuri</title>
+    <meta
+      name="description"
+      content="Tap a ring to change the beat. Explore six scenes of sound and motion."
+    />
+    <link rel="stylesheet" href="../../shared/styles/tokens.css" />
+    <link rel="stylesheet" href="../../shared/styles/base.css" />
+    <link rel="stylesheet" href="../../shared/styles/doc.css" />
+    <style>
+      body {
+        --doc-accent: #e0861a;
+        --doc-accent-2: #2a7fd0;
+      }
+      @media (prefers-color-scheme: dark) {
+        body {
+          --doc-accent: #ffb547;
+          --doc-accent-2: #82c8ff;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="../../"><span class="brand__mark" aria-hidden="true"></span>panipuri</a>
+      <span class="topbar__sep" aria-hidden="true">/</span>
+      <a class="topbar__title" href="./">Phase</a>
+      <span class="topbar__how">How it works</span>
+    </header>
+
+    <main class="doc">
+      <h1>How Phase works</h1>
+      <script type="module" src="../../shared/js/build-info.js"></script>
+      <details>
+        <summary>What’s new &amp; build ID</summary>
+        <p id="build-info">Checking build…</p>
+        <p>Pinch and twist around your fingers. A second finger switches from moving a pendulum arm to moving the view. Play mode limits accidental page zoom on touchscreens.</p>
+        <p>28 Dec 2026 · Musical scenes, including Double Pendulum (82bca2c).</p>
+        <p>The build ID identifies the app and shared files served here.</p>
+      </details>
+      <p><a href="./?zoom=browser">Open with browser zoom</a> · Pinch to magnify the page. Some game gestures may scroll instead.</p>
+      <p class="doc__lede">Tap a ring to change the beat. Explore six scenes of sound and motion.</p>
+      <a class="doc__play" href="./">Open Phase</a>
+
+      <h2>Play the pattern</h2>
+      <p>
+        Switch on sound, then tap a moving bead. Its group plays twice as fast until you tap it again.
+        Drag the background to orbit, pinch to zoom or twist with two fingers. Tap empty space to hide or
+        restore the controls. Share opens the same scene with its default settings.
+      </p>
+      <h2>Try a tiny difference</h2>
+      <p>
+        In <a href="./?scene=double">Double Pendulum</a>, drag the large elbow or tip and let go. Twins
+        starts a second pendulum just 0.06° away. Watch the two trails separate, then restart to repeat
+        the experiment. Customize changes the angle gap and trail length.
+      </p>
+      <p>
+        Both arms have equal length and equal point masses. A fourth-order Runge–Kutta solver advances
+        them 240 times per simulated second. Passing through the bottom triggers a note. The other scenes
+        use whole numbers of cycles so their rhythms meet again.
+      </p>
+    </main>
+  </body>
+</html>

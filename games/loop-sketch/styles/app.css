@@ -1,0 +1,236 @@
+main {
+  width: min(960px, 100%);
+  margin: auto;
+  padding: 0 16px 24px;
+}
+.stage {
+  position: relative;
+  border-radius: 22px;
+  overflow: hidden;
+  background:
+    radial-gradient(#82b8ff20 1px, transparent 1px) center/18px 18px,
+    radial-gradient(ellipse, #15283e, #0a1221);
+  color: #eaf6ff;
+}
+canvas {
+  width: 100%;
+  height: clamp(275px, 54dvh, 600px);
+  display: block;
+}
+.badge,
+.key {
+  position: absolute;
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  left: 16px;
+  font-size: 14px;
+}
+.badge {
+  top: 15px;
+  font-weight: 650;
+}
+.key {
+  bottom: 6px;
+}
+.key label {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  min-height: 38px;
+  cursor: pointer;
+}
+#strokes {
+  font-size: 12px;
+  font-weight: 450;
+  color: #aac4de;
+}
+section {
+  max-width: 720px;
+  margin: 16px auto;
+}
+.sources,
+.transport {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.sources button {
+  flex: 1;
+  min-width: 0;
+}
+button {
+  border-radius: 14px;
+  min-height: 44px;
+  border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+  color: var(--fg);
+  background: var(--bg);
+  cursor: pointer;
+  padding: 6px 14px;
+  font-weight: 600;
+  font-size: 14px;
+}
+button[aria-pressed='true'],
+#play {
+  background: #92daff;
+  color: #092237;
+  border-color: transparent;
+}
+button:hover {
+  filter: brightness(0.92);
+}
+button:disabled {
+  opacity: 0.5;
+}
+#play {
+  min-width: 84px;
+}
+.settings {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 24px;
+}
+.circle-controls {
+  min-width: 0;
+  padding: 10px 12px 2px;
+  border: 1px solid color-mix(in srgb, currentColor 16%, transparent);
+  border-radius: 16px;
+}
+.circle-buttons {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(44px, 1fr)) minmax(60px, 1.4fr) repeat(2, minmax(44px, 1fr));
+  gap: 6px;
+  margin-top: 6px;
+}
+.circle-buttons button {
+  padding: 0;
+  font-size: 18px;
+  touch-action: manipulation;
+}
+.circle-buttons button[aria-disabled='true'] {
+  color: var(--muted);
+  cursor: default;
+  opacity: 0.6;
+}
+#count {
+  width: 100%;
+  min-width: 0;
+  appearance: textfield;
+  border: 1px solid color-mix(in srgb, currentColor 24%, transparent);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--bg) 91%, #388bbc);
+  color: var(--fg);
+  font: 700 26px/1 var(--font);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  padding: 0 2px;
+}
+#count::-webkit-inner-spin-button,
+#count::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0;
+}
+.circle-scale {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.circle-scale input[type='range'] {
+  height: 44px;
+}
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+section label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 14px;
+  font-weight: 600;
+}
+.trace-mode {
+  align-items: center;
+  margin-bottom: 10px;
+}
+.trace-mode select {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--fg);
+  font: inherit;
+}
+input {
+  accent-color: #388bbc;
+}
+input[type='range'] {
+  width: 100%;
+  min-width: 0;
+  cursor: pointer;
+  height: 34px;
+}
+output {
+  font-variant-numeric: tabular-nums;
+}
+.transport {
+  margin-top: 10px;
+}
+.transport button {
+  white-space: nowrap;
+}
+p {
+  font-size: 14px;
+  color: var(--muted);
+  margin: 12px 0 16px;
+  line-height: 1.4;
+}
+@media (max-width: 540px) {
+  canvas {
+    height: clamp(245px, 44dvh, 410px);
+  }
+  .topbar {
+    gap: 6px;
+    font-size: 14px;
+    padding-block: 14px;
+  }
+  button {
+    padding: 6px 8px;
+  }
+  .sources {
+    gap: 6px;
+  }
+  .sources button {
+    flex: auto;
+  }
+  .settings {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .circle-controls {
+    padding-inline: 8px;
+  }
+  main {
+    padding-inline: 12px;
+  }
+  .sources button {
+    font-size: 13px;
+  }
+}
+
+.topbar, main {
+  padding-inline: max(16px, env(safe-area-inset-left)) max(16px, env(safe-area-inset-right));
+}
+main {
+  padding-bottom: max(24px, env(safe-area-inset-bottom));
+}
+#trace-mode {
+  font-size: max(16px, 1em);
+}

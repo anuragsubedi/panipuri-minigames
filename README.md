@@ -2,10 +2,20 @@
 
 Small, quick games you play in your web browser. Each one takes about a minute.
 
+**▶ Play online: [anuragsubedi.github.io/panipuri-minigames](https://anuragsubedi.github.io/panipuri-minigames/)**, no setup needed. The instructions below are only for running it on your own computer.
+
 | Game           | What you do                                        |
 |----------------|----------------------------------------------------|
 | **Hue Recall** | See a color for a few seconds, then rebuild it from memory. |
 | **Glimpse**    | A cloud of dots flashes for a moment. Guess how many there were. |
+| **Pin Drop**   | You get a place name, like a capital, a city or a famous landmark. Drop a pin where you think it is on a blank map (the world, India or Nepal) and see how far off you were. |
+| **Beatween**   | Not a game: a calm tone generator. Each ear gets its own tone, and you hear a slow "beat" between them. Use headphones. |
+| **Orbit**      | Not a game: a toy solar system. Start from our real Solar system or a made-up one, fling planets, speed up time and watch orbits wobble, crash or fly away. Pinch to zoom. You can save a system and come back to it. |
+| **Phase** | Six musical scenes. Change rhythms or release paired pendulums. |
+| **LoopSketch** | Trace photos locally and redraw them with Fourier circles. |
+| **Spintune** | Not a game: see how a melody is made of turning circles. Pick one of 55 tunes, add circles until it comes together, look at the circles up close, change the speed and key, or load your own MIDI or MP3 file. Turn the sound on. |
+| **Clack** | Not a game: a 3D room to fill with dominoes. Draw lines over tables and floor, add words, pictures and pyramids, then knock it all down. Early version. |
+| **Eddy** | Not a game: a slow music maker. Drop notes on turning rings, add echo and rain, throw in a pebble that plays by itself, and let it drift. Ten short lessons show how. Turn the sound on. |
 
 ---
 
@@ -52,6 +62,8 @@ Use this if the double-click doesn't work, or you're on Windows or Linux.
 | The browser page says it can't connect | The terminal window was closed. Start it again (step 3, or double-click `start.command`). |
 
 **Why not just double-click `index.html`?** Browsers block games like these from loading their pieces straight off your disk, for security. The command above starts a small private web server that only your own computer can see, and that fixes it. Nothing is installed and nothing goes on the internet.
+
+**Map data:** Pin Drop uses country shapes, capitals and cities from [Natural Earth](https://www.naturalearthdata.com/) (public domain), Nepal's provinces, districts and palikas from the Survey Department of Nepal via [OCHA HDX](https://data.humdata.org/dataset/cod-ab-npl) (CC BY 3.0 IGO), landmark, town and river locations © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, and fame counts from [Wikidata](https://www.wikidata.org/) (public domain). Country maps draw disputed borders the way that country's official map does.
 
 **Want the same game as a friend?** Add `?seed=` and any number to a game's address, for example `http://localhost:5173/games/hue-recall/?seed=42`. Everyone using that number gets the same game, which is handy for challenging a friend.
 

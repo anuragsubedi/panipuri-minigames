@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>How Spintune works · panipuri</title>
+    <meta name="description" content="How turning circles draw a melody, what the picture shows, and how your own files become tunes." />
+    <link rel="stylesheet" href="../../shared/styles/tokens.css" />
+    <link rel="stylesheet" href="../../shared/styles/base.css" />
+    <link rel="stylesheet" href="../../shared/styles/doc.css" />
+    <style>
+      body { --doc-accent: #a81d55; --doc-accent-2: #1f7a5c; }
+      @media (prefers-color-scheme: dark) { body { --doc-accent: #ff86ae; --doc-accent-2: #6fcfa5; } }
+      .steps { fill: none; stroke: var(--doc-accent-2); stroke-width: 5; opacity: 0.45; }
+      .curve { fill: none; stroke: var(--doc-accent); stroke-width: 2; stroke-linejoin: round; }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="../../"><span class="brand__mark" aria-hidden="true"></span>panipuri</a>
+      <span class="topbar__sep" aria-hidden="true">/</span>
+      <a class="topbar__title" href="./">Spintune</a>
+      <span class="topbar__how">How it works</span>
+    </header>
+
+    <main class="doc">
+      <h1>How Spintune works</h1>
+      <script type="module" src="../../shared/js/build-info.js"></script>
+      <details>
+        <summary>What’s new &amp; build ID</summary>
+        <p id="build-info">Checking build…</p>
+        <p>Second version: the guessing game is gone. New are labels on the picture, a large view of the circles, a chart of their sizes, waves, settings, and a list of tunes you can browse and search. Choosing an MP3 on an iPhone should work now.</p>
+        <p>The build ID identifies the app and shared files served here.</p>
+      </details>
+      <p><a href="./?zoom=browser">Open with browser zoom</a> · Pinch to magnify the page.</p>
+      <p class="doc__lede">Take a melody apart into turning circles, and hear it come back together.</p>
+      <a class="doc__play" href="./">Open Spintune</a>
+
+      <h2>A melody made of circles</h2>
+      <p>Draw a melody with time going across and pitch going up, and you get a set of steps: one flat step for each note. In the early 1800s Joseph Fourier showed that a repeating shape can be built by adding up smooth waves, and a turning circle makes exactly such a wave.</p>
+      <p>The first circle turns once each time the tune repeats, the second turns twice, the third three times. Each one rides on the rim of the one before. The last rim holds the pen, and the height of the pen is the pitch you hear.</p>
+      <figure>
+        <svg id="demo" viewBox="0 0 300 250" role="img" aria-label="The start of Für Elise drawn with 5, 20 and 160 circles. The curve gets closer to the notes each time."></svg>
+        <figcaption>The start of Für Elise. Green: the real notes. Line: what the circles draw.</figcaption>
+      </figure>
+      <p>With few circles the pitch slides about, and only the outline of the tune comes through. Slow circles draw the outline, and fast ones sharpen the corners between notes. Each note’s own attack fades in as the notes come right, so one circle sounds like a slow siren and 300 sound like a tune.</p>
+
+      <h2>Reading the picture</h2>
+      <ul>
+        <li><strong>Up and down</strong> is pitch. The names at the side are notes, and they are the ones you hear.</li>
+        <li><strong>Left to right</strong> is time. The pen draws at “now”, and older parts of the line move away to the right.</li>
+        <li><strong>The blocks</strong> are the real notes. One turns green when most of it is within half a semitone. More circles can briefly put a note out again, because each new wave shifts the whole curve a little.</li>
+        <li><strong>Tap the circles</strong> to see them large. Pinch to zoom, drag to move, or follow the pen.</li>
+      </ul>
+
+      <h2>Taking it apart</h2>
+      <p>The bars above the slider show how big each circle is, and the slider says how many are turning, from 1 to <span data-value="max">300</span>. Tall bars matter most. Tap a bar, a circle or a wave to see what that circle does, and leave it out to hear what is missing. “Build it up” starts with one circle and keeps adding.</p>
+      <p>Waves shows the same thing in another way: each circle is one wave, and the tune is all of them added up.</p>
+
+      <h2>Settings</h2>
+      <p>Change the speed without changing the pitch, or the key and octave without changing the speed. Slow motion helps you watch the circles. Loop only the first half or quarter of a tune, and each circle turns relative to that shorter loop. “As written” may be an octave or two away from the original where a phone speaker couldn’t play it.</p>
+
+      <h2>Your own tunes</h2>
+      <p>At the end of the list of tunes, choose a MIDI file, an MP3 or another sound file. Pick the part people would recognise, <span data-value="shortest">4</span> to <span data-value="longest">16</span> seconds of it. Once saved, it is at the top of the list.</p>
+      <ul>
+        <li><strong>MIDI</strong> works best, because the notes are already written down. If the file has several parts, choose the one with the melody.</li>
+        <li><strong>Recordings</strong> are turned into notes by Spotify’s <a href="https://github.com/spotify/basic-pitch-ts">Basic Pitch</a>, running in your browser. One voice or one instrument works well. A full band is rough, because the melody has to be picked out from everything else.</li>
+      </ul>
+      <p>Files never leave your device. Only the notes are kept, in this browser. Clearing the browser’s data removes them.</p>
+
+      <h2>The built-in tunes</h2>
+      <p>There are <span data-value="tunes">55</span>. All of them are traditional or were published before 1929, so they are free to share. Many became famous again in films and games: search for one to find its tune. For newer songs, use your own files.</p>
+
+      <p class="doc__foot">Every sound is worked out in your browser. There are no recordings. Basic Pitch is by Spotify, under the <a href="./vendor/basic-pitch.LICENSE">Apache 2.0 licence</a>.</p>
+    </main>
+    <script type="module">
+      import { IMPORT, MAX_CIRCLES } from './src/config.js';
+      import { TUNES } from './src/tune/tunes.js';
+      import { readTune } from './src/tune/parse.js';
+      import { pitchAt, seriesOf } from './src/wave/series.js';
+      import { el, fillValues } from '../../shared/js/dom.js';
+      import { curvePath } from '../../shared/js/plot.js';
+      fillValues(document, { tunes: TUNES.length, max: MAX_CIRCLES, shortest: IMPORT.shortest, longest: IMPORT.longest });
+
+      const tune = readTune(TUNES.find((t) => t.id === 'fur-elise')), pitches = tune.notes.map((n) => n.midi);
+      const PART = 0.5, box = { x0: 0, x1: PART, y0: Math.min(...pitches) - 1.5, y1: Math.max(...pitches) + 1.5, w: 300, h: 62 };
+      const svg = (name, attributes, text = '') => {
+        const node = document.createElementNS('http://www.w3.org/2000/svg', name);
+        for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, value);
+        node.textContent = text; return node;
+      };
+      const across = (seconds) => (seconds / tune.seconds / PART) * box.w, up = (midi) => box.h - ((midi - box.y0) / (box.y1 - box.y0)) * box.h;
+      const steps = tune.notes.filter((n) => n.at < tune.seconds * PART).map((n) => `M${across(n.at)} ${up(n.midi)}H${Math.min(box.w, across(n.at + n.length))}`).join('');
+      [5, 20, 160].forEach((circles, i) => {
+        const row = svg('g', { transform: `translate(0 ${i * 84 + 16})` }), series = seriesOf(tune.notes, tune.seconds, circles);
+        row.append(svg('text', { class: 'plot-label', x: 0, y: -4 }, `${circles} circles`), svg('path', { class: 'steps', d: steps }), svg('path', { class: 'curve', d: curvePath((turn) => pitchAt(series, circles, turn), { ...box, samples: 900 }) }));
+        document.querySelector('#demo').append(row);
+      });
+    </script>
+  </body>
+</html>

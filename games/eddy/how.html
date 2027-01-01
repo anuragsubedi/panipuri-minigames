@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>How Eddy works · panipuri</title>
+    <meta name="description" content="How Eddy's rings, chords, echo and pebbles make slow music." />
+    <link rel="stylesheet" href="../../shared/styles/tokens.css" />
+    <link rel="stylesheet" href="../../shared/styles/base.css" />
+    <link rel="stylesheet" href="../../shared/styles/doc.css" />
+    <style>
+      body { --doc-accent: #0e7068; --doc-accent-2: #bc4826; }
+      @media (prefers-color-scheme: dark) { body { --doc-accent: #74eccb; --doc-accent-2: #ffa65c; } }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="../../"><span class="brand__mark" aria-hidden="true"></span>panipuri</a>
+      <span class="topbar__sep" aria-hidden="true">/</span>
+      <a class="topbar__title" href="./">Eddy</a>
+      <span class="topbar__how">How it works</span>
+    </header>
+
+    <main class="doc">
+      <h1>How Eddy works</h1>
+      <script type="module" src="../../shared/js/build-info.js"></script>
+      <details>
+        <summary>What’s new &amp; build ID</summary>
+        <p id="build-info">Checking build…</p>
+        <p>First version: rings, pebbles, the pad, ten lessons, two looks and sharing.</p>
+        <p>The build ID identifies the app and shared files served here.</p>
+      </details>
+      <p><a href="./?zoom=browser">Open with browser zoom</a> · Pinch to magnify the page. Dragging notes may scroll instead.</p>
+      <p class="doc__lede">Rings of sound turn in dark water. You drop notes on them, and they keep playing.</p>
+      <a class="doc__play" href="./">Open Eddy</a>
+
+      <h2>Rings</h2>
+      <p>Each ring is one sound going round and round. A note plays when the ring carries it past the light at the top. The slower a ring turns, the bigger it is.</p>
+      <ul>
+        <li><strong>Tap</strong> a ring to add a note. Tap a note to take it away.</li>
+        <li><strong>Drag</strong> a note outwards to make it higher, or along the ring to move it.</li>
+        <li><strong>Hold</strong> a ring for its level, echo, speed and number of steps.</li>
+      </ul>
+      <p>Give two rings different lengths and they drift apart. Eight steps against five only line up again after 40, so a few notes can make a pattern that hardly repeats.</p>
+
+      <h2>Why nothing sounds wrong</h2>
+      <p>The outer edge holds the chords, one after another. Every other ring listens to it: a note isn’t a fixed pitch but a place on the current chord, and all of those places belong to one scale. The five moods are five scales.</p>
+      <div class="doc__table-wrap"><table><thead><tr><th>Mood</th><th>Scale</th><th>On C</th></tr></thead><tbody id="moods"></tbody></table></div>
+
+      <h2>The echo</h2>
+      <p>Dub techno is built on an echo that falls across the beat: every <span data-value="echoTicks">3</span> sixteenth notes. Each repeat is quieter and duller than the one before, because the echo passes through its own filters every time round. Try one chord, a long echo and nothing else.</p>
+
+      <h2>Pebbles</h2>
+      <p>Add one from Rings, then drag it and let go. It bounces around the pool and plays a note at each bounce, higher near the top. In a circle, every bounce turns by the same angle and takes the same time, so the path draws a star and always stays in time.</p>
+
+      <h2>The pad</h2>
+      <ul>
+        <li><strong>Shape</strong> goes from ambient to rhythmic across, and from calm to bright upwards. On the left, notes swell and drums fade. On the right, everything tightens.</li>
+        <li><strong>Echo</strong> throws the sound into the echo while your finger is down.</li>
+        <li><strong>Play</strong> gives you notes that fit the chord of the moment.</li>
+      </ul>
+
+      <h2>Drift and the time of day</h2>
+      <p>Drift lets a piece wander: a note is left out, moves a step or gets thrown into the echo, and the filter opens and closes over minutes. Your own notes are never changed. The clock tints the water, and nights sound a little darker than middays.</p>
+
+      <h2>Sharing</h2>
+      <p>A link holds the whole piece as a short recipe, not a recording, so the person who opens it can carry on with it. Share also adds a <span data-value="clip">24</span>-second sound clip where your device allows it. Nothing is uploaded: there is no server.</p>
+      <p class="doc__note">Phones stop web pages from playing once the screen locks. Eddy keeps the screen on while it plays. If the sound goes away, tap once and it comes back.</p>
+      <p class="doc__foot">Every sound is worked out in your browser. There are no recordings.</p>
+    </main>
+    <script type="module">
+      import { AUDIO, CLIP } from './src/config.js';
+      import { MOODS, degreeName } from './src/music/scales.js';
+      import { el, fillValues } from '../../shared/js/dom.js';
+      fillValues(document, { echoTicks: AUDIO.echoTicks, clip: CLIP.seconds });
+      document.querySelector('#moods').append(...MOODS.map((m) => el('tr', {}, [m.name, m.theory, [0, 1, 2, 3, 4, 5, 6].map((d) => degreeName(m.id, 0, d)).join(' ')].map((t) => el('td', { text: t })))));
+    </script>
+  </body>
+</html>

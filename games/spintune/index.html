@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Spintune · panipuri</title>
+    <meta name="description" content="Take a melody apart into turning circles, and hear it come back together." />
+    <!-- Versions below are written by shared/tools/stamp.mjs. -->
+    <meta name="build" content="4b30af84c7" />
+    <script type="importmap">{"imports":{"./src/audio/player.js":"./src/audio/player.js?v=dc052cc6dd","./src/audio/render.js":"./src/audio/render.js?v=794a329d45","./src/config.js":"./src/config.js?v=ad38981033","./src/import/audio.js":"./src/import/audio.js?v=d660cb49a0","./src/import/drafting.js":"./src/import/drafting.js?v=6e66615de0","./src/import/melody.js":"./src/import/melody.js?v=cb512f4d2e","./src/import/midi.js":"./src/import/midi.js?v=e545d951d8","./src/import/stretch.js":"./src/import/stretch.js?v=7e994cf265","./src/main.js":"./src/main.js?v=dce826a179","./src/storage.js":"./src/storage.js?v=08f7df0dd7","./src/tune/arrange.js":"./src/tune/arrange.js?v=0f2a5cea89","./src/tune/parse.js":"./src/tune/parse.js?v=41a1d8e292","./src/tune/search.js":"./src/tune/search.js?v=54d622d2b2","./src/tune/spin.js":"./src/tune/spin.js?v=9d7ac9803d","./src/tune/tunes.js":"./src/tune/tunes.js?v=4ecc50d043","./src/ui/circle-card.js":"./src/ui/circle-card.js?v=2d57969f09","./src/ui/closeup.js":"./src/ui/closeup.js?v=1909134e4f","./src/ui/icons.js":"./src/ui/icons.js?v=1b0c7b1ea3","./src/ui/importer.js":"./src/ui/importer.js?v=2d8c3f42a5","./src/ui/library.js":"./src/ui/library.js?v=a2fd28ae28","./src/ui/overview.js":"./src/ui/overview.js?v=c6cbb8217e","./src/ui/paint.js":"./src/ui/paint.js?v=01d704b996","./src/ui/settings.js":"./src/ui/settings.js?v=d7513eda21","./src/ui/sizes.js":"./src/ui/sizes.js?v=0d5f61292b","./src/ui/stage.js":"./src/ui/stage.js?v=81386e7f18","./src/ui/strip.js":"./src/ui/strip.js?v=b20ea99d92","./src/ui/waves.js":"./src/ui/waves.js?v=9566c4fdbd","./src/wave/axis.js":"./src/wave/axis.js?v=7719b851aa","./src/wave/scale.js":"./src/wave/scale.js?v=bcacd05c9f","./src/wave/series.js":"./src/wave/series.js?v=1ee6278083","./src/wave/tuning.js":"./src/wave/tuning.js?v=2bc048ebc9","./src/wave/view.js":"./src/wave/view.js?v=70d698cd01","../../shared/js/dom.js":"../../shared/js/dom.js?v=d0a37ed5fd","../../shared/js/keeper.js":"../../shared/js/keeper.js?v=c5246631ff"}}</script>
+    <link rel="stylesheet" href="../../shared/styles/tokens.css?v=1fe8abdc60" />
+    <link rel="stylesheet" href="../../shared/styles/base.css?v=7243de8438" />
+    <link rel="stylesheet" href="../../shared/styles/game-kit.css?v=83fbcd8649" />
+    <link rel="stylesheet" href="./styles/app.css?v=2d7862b0bb" />
+    <script type="module" src="./src/main.js?v=dce826a179"></script>
+    <script type="module" src="../../shared/js/play-touch.js?v=3b86112705"></script>
+    <script type="module" src="../../shared/js/fresh.js?v=a7d8046f9c"></script>
+  </head>
+  <body data-view="bench">
+    <header class="topbar">
+      <a class="brand" href="../../"><span class="brand__mark" aria-hidden="true"></span>panipuri</a>
+      <span class="topbar__sep" aria-hidden="true">/</span>
+      <span class="topbar__title">Spintune</span>
+      <a class="topbar__how" href="./how.html">How it works</a>
+    </header>
+    <main class="app">
+      <div id="bench" class="bench">
+        <div class="bench__main">
+          <button id="tune" class="tunebar" type="button" aria-label="Choose a tune"></button>
+          <div class="machine">
+            <canvas id="stage" role="img" aria-label="Turning circles on the left draw a melody as a line on the right. Up is a higher pitch."></canvas>
+            <button id="enlarge" class="enlarge" type="button" aria-label="See the circles large"></button>
+            <p id="tap" class="machine__tap" role="status" hidden>Tap anywhere for sound</p>
+          </div>
+          <div class="legend">
+            <p>Up is higher. The pen’s height is the note you hear now, and the line is what it has just drawn.</p>
+            <button id="notes" class="legend__notes" type="button" aria-pressed="true"><span class="swatch" aria-hidden="true"></span>Real notes, green when in tune</button>
+          </div>
+          <div class="transport">
+            <button id="play" class="round round--main" type="button"></button>
+            <button id="mute" class="round" type="button"></button>
+            <p id="read" class="read" role="status"></p>
+            <button id="build" class="btn btn--ghost" type="button">Build it up</button>
+          </div>
+        </div>
+        <div class="bench__side">
+          <div id="sizes"></div>
+          <div id="card"></div>
+          <div class="segmented" role="group" aria-label="More">
+            <button class="segmented__option" type="button" data-panel="waves">Waves</button>
+            <button class="segmented__option" type="button" data-panel="settings">Settings</button>
+          </div>
+          <div id="panel"></div>
+        </div>
+      </div>
+      <section id="library" aria-label="Tunes" hidden></section>
+      <section id="add" aria-label="Add a tune" hidden></section>
+    </main>
+    <dialog id="closeup" class="closeup" aria-label="The circles, large">
+      <canvas id="large" tabindex="0" aria-label="The turning circles. Arrow keys move, plus and minus zoom."></canvas>
+      <div class="closeup__top"><p id="large-read" class="closeup__read"></p><button id="shrink" class="round" type="button" aria-label="Close"></button></div>
+      <div class="closeup__tools"><button id="in" class="round" type="button" aria-label="Zoom in"></button><button id="out" class="round" type="button" aria-label="Zoom out"></button><button id="fit" class="round" type="button" aria-label="Show all circles"></button><button id="follow" class="round" type="button" aria-label="Follow the pen" aria-pressed="false"></button></div>
+      <div class="closeup__low"><div id="large-card"></div><div class="closeup__row"><button id="large-play" class="round round--main" type="button"></button><input id="large-count" type="range" aria-label="Number of circles" /></div></div>
+    </dialog>
+  </body>
+</html>
