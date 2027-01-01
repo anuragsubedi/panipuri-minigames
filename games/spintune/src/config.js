@@ -1,24 +1,12 @@
 /** Everything that can be tuned. */
-export const ROUNDS = 5;
-export const CHOICES = 4;
-/** A round starts with the first stage. Naming the tune at a stage earns what it is worth. */
-export const STAGES = [
-  { circles: 1, worth: 100 }, { circles: 5, worth: 90 }, { circles: 12, worth: 75 }, { circles: 20, worth: 60 },
-  { circles: 40, worth: 40 }, { circles: 80, worth: 25 }, { circles: 300, worth: 10 },
-];
-export const WRONG_COST = 15;
-export const VERDICTS = [
-  { min: 400, label: 'Perfect pitch' }, { min: 300, label: 'Sharp ears' }, { min: 180, label: 'Nicely tuned' },
-  { min: 80, label: 'Warming up' }, { min: 0, label: 'Tough set' },
-];
+/** What the page opens on. */
+export const FIRST = { tune: 'fur-elise', circles: 12 };
 
 export const MAX_CIRCLES = 300;
 /** Half a semitone: closer than this and a note counts as in tune. */
 export const IN_TUNE = 0.5;
 
 export const SOUND = {
-  /** Loudness of each harmonic, the fundamental first. */
-  harmonics: [1, 0.42, 0.2, 0.1, 0.05, 0.03],
   level: 0.42,
   /** Samples between two readings of the pitch curve. */
   step: 64,
@@ -28,7 +16,28 @@ export const SOUND = {
   comfort: [60, 78],
 };
 
-export const PICTURE = { table: 2048, grow: 0.7, circlesShare: 0.42, demo: [1, 3, 5, 12, 20, 40, 80], demoEvery: 4.5 };
+/** Loudness of each harmonic, the fundamental first. */
+export const TONES = [
+  { id: 'warm', name: 'Warm', harmonics: [1, 0.42, 0.2, 0.1, 0.05, 0.03] },
+  { id: 'soft', name: 'Pure', harmonics: [1] },
+  { id: 'hollow', name: 'Hollow', harmonics: [1, 0, 0.45, 0, 0.24, 0, 0.12] },
+  { id: 'bright', name: 'Bright', harmonics: [1, 0.7, 0.5, 0.38, 0.28, 0.2, 0.14, 0.1] },
+];
+/** How a tune is played. Speed 1 is as written, key is in semitones, part is how much of the tune loops. */
+export const SETTINGS = { speed: 1, key: 0, octave: 0, tone: 'warm', part: 1 };
+export const RANGES = { speed: [0.2, 2], key: [-11, 11], octave: [-2, 2], parts: [1, 0.5, 0.25] };
+
+export const PICTURE = {
+  table: 2048, grow: 0.7, circlesShare: 0.46,
+  /** Semitones of room above and below the tune, for the curve to overshoot into. */
+  spare: 1.6,
+  /** The build-up adds circles in these steps, one every `every` seconds. */
+  build: [1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 32, 40, 50, 65, 80, 110, 150, 200, 300], every: 1.5,
+  /** Waves drawn one by one before the rest are only summed. */
+  waves: 6,
+  /** Closest and furthest zoom of the large view, next to the view that fits everything. */
+  zoom: [0.6, 60],
+};
 
 export const IMPORT = {
   seconds: 12, shortest: 4, longest: 16, minNotes: 3, keep: 40, titleLength: 40, maxBytes: 80e6,

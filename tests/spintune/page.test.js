@@ -17,3 +17,6 @@ test('a changed worker gets a new address', () => {
   const [path, version] = IMPORT.worker.split('?v='), now = createHash('sha256').update(readFileSync(`games/spintune/src/import/${path}`)).digest('hex').slice(0, 10);
   assert.equal(version, now, 'Put this version in IMPORT.worker in config.js');
 });
+test('the file picker shows every file, because iPhones grey out MP3s when asked for audio (D-066)', () => {
+  assert.doesNotMatch(readFileSync('games/spintune/src/ui/library.js', 'utf8'), /accept:/);
+});

@@ -33,5 +33,5 @@ export function parseTune(text) {
 /** A built-in tune, ready to spin: times in seconds. */
 export function readTune(tune) {
   const { notes, length } = parseTune(tune.notes), s = 60 / tune.tempo;
-  return { ...tune, notes: notes.map((n) => ({ midi: n.midi, at: n.at * s, length: n.length * s })), seconds: length * s };
+  return { ...tune, flats: /[A-G]b/.test(tune.notes), notes: notes.map((n) => ({ midi: n.midi, at: n.at * s, length: n.length * s })), seconds: length * s };
 }

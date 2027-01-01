@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { PACKS, TUNES } from '../../games/spintune/src/tune/tunes.js';
+import { TUNES } from '../../games/spintune/src/tune/tunes.js';
 import { barLengths, midiOf, parseTune, readTune } from '../../games/spintune/src/tune/parse.js';
 
 test('note names become MIDI numbers', () => {
@@ -15,10 +15,8 @@ test('lengths, rests and held notes', () => {
   assert.throws(() => parseTune('C4/x'));
 });
 
-test('every pack has at least ten tunes, and ids are unique', () => {
-  for (const { id } of PACKS) assert.ok(TUNES.filter((t) => t.pack === id).length >= 10, id);
-  assert.equal(new Set(TUNES.map((t) => t.id)).size, TUNES.length);
-  for (const t of TUNES) for (const other of t.like ?? []) assert.ok(TUNES.some((x) => x.id === other), other);
+test('there are at least fifty tunes, and ids are unique', () => {
+  assert.ok(TUNES.length >= 50); assert.equal(new Set(TUNES.map((t) => t.id)).size, TUNES.length);
 });
 
 test('every bar is full, and a pickup is made up by the last bar', () => {

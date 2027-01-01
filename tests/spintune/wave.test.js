@@ -1,12 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { IN_TUNE, MAX_CIRCLES, SOUND } from '../../games/spintune/src/config.js';
+import { IN_TUNE, MAX_CIRCLES, SOUND, TONES } from '../../games/spintune/src/config.js';
 import { TUNES } from '../../games/spintune/src/tune/tunes.js';
 import { readTune } from '../../games/spintune/src/tune/parse.js';
 import { spin } from '../../games/spintune/src/tune/spin.js';
 import { armsAt, curveOf, pitchAt, seriesOf, stepsOf } from '../../games/spintune/src/wave/series.js';
 import { circlesAt, sliderAt } from '../../games/spintune/src/wave/scale.js';
-import { octaveShift, renderLoop } from '../../games/spintune/src/audio/render.js';
+import { renderLoop } from '../../games/spintune/src/audio/render.js';
 
 const TAU = 2 * Math.PI, tunes = TUNES.map(readTune), tune = (id) => tunes.find((t) => t.id === id);
 
@@ -48,7 +48,7 @@ test('the slider reaches both ends and keeps its place', () => {
 
 /* Sound. 22,050 samples a second keeps these quick; the page uses the phone's own rate. */
 const rate = 22050;
-const render = (t, count) => { const s = spin(t); return { s, data: renderLoop({ series: s.series, count, notes: t.notes, seconds: t.seconds, tuned: s.tuned(count), rate, sound: SOUND }) }; };
+const render = (t, count, harmonics = TONES[0].harmonics) => { const s = spin(t); return { s, data: renderLoop({ series: s.series, count, notes: t.notes, seconds: t.seconds, tuned: s.tuned(count), rate, sound: SOUND, harmonics }) }; };
 /** Pitch by autocorrelation, which knows nothing about how the sound was made. */
 function heard(data, from, size, near) {
   const low = Math.floor(rate / (440 * 2 ** ((near + 7 - 69) / 12))), high = Math.ceil(rate / (440 * 2 ** ((near - 7 - 69) / 12)));
@@ -59,8 +59,8 @@ function heard(data, from, size, near) {
 }
 test('the sound hits the written pitches', () => {
   for (const id of ['fur-elise', 'ode-to-joy', 'daisy-bell', 'frere-jacques']) {
-    const t = tune(id), { s, data } = render(t, 300), shift = octaveShift(s.series.centre, SOUND.comfort); let off = 0;
-    for (const n of t.notes) { const size = Math.min(1500, Math.floor(n.length * rate * 0.35)), at = Math.floor((n.at + n.length * 0.4) * rate); if (at + size + 400 > data.length) continue; off = Math.max(off, Math.abs(heard(data, at, size, n.midi + shift) - n.midi - shift)); }
+    const t = tune(id), { data } = render(t, 300); let off = 0;
+    for (const n of t.notes) { const size = Math.min(1500, Math.floor(n.length * rate * 0.35)), at = Math.floor((n.at + n.length * 0.4) * rate); if (at + size + 400 > data.length) continue; off = Math.max(off, Math.abs(heard(data, at, size, n.midi) - n.midi)); }
     assert.ok(off < IN_TUNE, `${id}: ${off}`);
   }
 });
@@ -71,6 +71,10 @@ test('loops join without a click, never clip and never go silent', () => {
     assert.ok(Math.abs(data[0] - data.at(-1)) <= step * 1.01 && top < 0.9 && top > 0.1, `${id} ${count}`);
     assert.ok(data.every(Number.isFinite));
   }
+});
+test('every tone hits the same pitch and never clips', () => {
+  const t = tune('ode-to-joy'), n = t.notes[4];
+  for (const { id, harmonics } of TONES) { const { data } = render(t, 300, harmonics), at = Math.floor((n.at + n.length * 0.4) * rate); assert.ok(Math.abs(heard(data, at, 1500, n.midi) - n.midi) < 0.2, id); assert.ok(data.every((v) => Math.abs(v) < 0.9), id); }
 });
 test('the rhythm stays hidden at one circle and is there at the end', () => {
   const bumps = (count) => { const { data } = render(tune('jingle-bells'), count), loud = []; for (let i = 0; i + 1000 < data.length; i += 1000) loud.push(Math.sqrt(data.subarray(i, i + 1000).reduce((s, v) => s + v * v, 0) / 1000)); return (Math.max(...loud) - Math.min(...loud)) / Math.max(...loud); };

@@ -47,7 +47,7 @@ Each idea is scored 1–5 on three axes (feasibility means feasible as vanilla J
 
 **Unranked, built:** [**Eddy**](games/eddy.md) (toy; rings of slow music; v0.1 live, in review).
 
-**Unranked, built:** [**Spintune**](games/spintune.md) (game and toy; name the tune from its circles; v0.1 live, in review).
+**Unranked, built:** [**Spintune**](games/spintune.md) (toy; take a melody apart into circles; v0.2 live, in review).
 
 **Unranked proposal:** [**Light Speed Roads**](games/light-speed-roads.md) (toy; country road networks lighting up at a configurable speed; Nepal pilot, then US, India, China). Added 2026-10-28, not yet scored or approved. It needs the critique in its §15 and a `D-0xx` residency decision before any build, and it proposes a Roads view for Nepal Atlas.
 

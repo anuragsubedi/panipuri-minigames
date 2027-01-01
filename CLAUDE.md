@@ -12,7 +12,7 @@ A collection of small, self-contained browser minigames built with **vanilla HTM
 | Orbit — gravity sandbox (toy) | `games/orbit/` | v0.1 shipped |
 | Phase — musical motion (toy) | `games/phase/` | in review |
 | LoopSketch — Fourier drawing (toy) | `games/loop-sketch/` | in review |
-| Spintune — name the tune from its circles | `games/spintune/` | v0.1 live for the user's review; real-device check pending |
+| Spintune — take a melody apart into circles (toy) | `games/spintune/` | v0.2 live for the user's review; real-device check pending |
 | Clack — 3D domino room (toy) | `games/clack/` | v0.1 early version live; big builds next |
 | Eddy — rings of slow music (toy) | `games/eddy/` | v0.1 live for the user's review; real-device check pending |
 

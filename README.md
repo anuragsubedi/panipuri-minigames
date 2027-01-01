@@ -13,7 +13,7 @@ Small, quick games you play in your web browser. Each one takes about a minute.
 | **Orbit**      | Not a game: a toy solar system. Start from our real Solar system or a made-up one, fling planets, speed up time and watch orbits wobble, crash or fly away. Pinch to zoom. You can save a system and come back to it. |
 | **Phase** | Six musical scenes. Change rhythms or release paired pendulums. |
 | **LoopSketch** | Trace photos locally and redraw them with Fourier circles. |
-| **Spintune** | A tune starts as one turning circle. Add circles until you can name it: fewer circles score more. You can also play with 55 tunes freely, or load your own MIDI or MP3 file. Turn the sound on. |
+| **Spintune** | Not a game: see how a melody is made of turning circles. Pick one of 55 tunes, add circles until it comes together, look at the circles up close, change the speed and key, or load your own MIDI or MP3 file. Turn the sound on. |
 | **Clack** | Not a game: a 3D room to fill with dominoes. Draw lines over tables and floor, add words, pictures and pyramids, then knock it all down. Early version. |
 | **Eddy** | Not a game: a slow music maker. Drop notes on turning rings, add echo and rain, throw in a pebble that plays by itself, and let it drift. Ten short lessons show how. Turn the sound on. |
 

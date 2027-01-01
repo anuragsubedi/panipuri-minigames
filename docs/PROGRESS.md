@@ -13,7 +13,7 @@
 - **LoopSketch** — exact touch controls alongside Photo edges, Silhouette and Nepal (D-037, D-038). Physical phone camera capture still needs a check.
 - **Clack v0.1 (early)** — 3D domino room, live for playtesting at the user's request (D-041 to D-043). Tested in headless Chromium and Node only: sound by ear, touch feel, heat and frame rate on a real iPhone or iPad are open.
 - **Eddy v0.1** — rings of slow music, published to `live` on 2026-12-29 for the user's review (D-052 to D-058, spec `docs/specs/games/eddy.md`). Tested in headless Chromium with touch emulation and measured by script. **Never run on an iPhone or iPad; awaiting the user's review.**
-- **Spintune v0.1** — name the tune from its circles, free play, and your own MIDI or audio files (D-059 to D-062). Played start to finish in headless Chromium at 375×667 and 1280×800, light and dark; sound measured by script. **Never run on an iPhone or judged by ear.**
+- **Spintune v0.2** — a workbench for taking a melody apart into circles; the guessing game is gone (D-059 to D-067). Tested in headless Chromium from 320 px phones to 1280×800, light and dark. The user has run v0.1 on an iPhone. **Still open on a real phone:** choosing an MP3, pinch in the large view, sound after locking the screen.
 - 326 tests passing (`npm test`).
 - `README.md` + `start.command` for non-technical players.
 - **Live site:** https://anuragsubedi.github.io/panipuri-minigames/. GitHub Pages serves the **`live`** branch (release branch, D-025); every push publishes.
@@ -24,7 +24,7 @@
 2. **Nepal Atlas** (user's next goal): spec in `docs/specs/games/nepal-atlas.md`; confirm v0.1 scope and the offline-tool dependency question first.
 3. Pin Drop NZ, then USA maps (user's order).
 
-Spintune: the user's review, a try on a real iPhone (sound after locking the screen, opening files from the Files app, how long converting a recording takes), and a check of the seven tunes listed in its spec.
+Spintune: the user's review of v0.2 on their phone. Offered and not decided: recording from the microphone, more tunes from 1929 to 1931 (now out of copyright in the US).
 
 After that, the remaining specs in `docs/specs/README.md`: Keyfall → Breakbench → Lost Lens (reuses Pin Drop's map + clue types) → Blockyard.
 
@@ -181,3 +181,8 @@ All seven apps share touch handling and a browser-zoom link in help. Phase and O
 
 - The user's shared Cloudflare backend is live and bare (D-063). No game changed.
 - Its source is now in the private repo `anuragsubedi/backline`; a push to its `main` deploys it.
+
+### 2027-01-01 — Spintune v0.2
+
+- From the user's feedback after trying v0.1 on an iPhone: labelled axes, a large zoomable view of the circles, settings, no more guessing, a browsable and searchable list of tunes, and the MP3 picker fix.
+- YouTube import looked into and parked (D-067).

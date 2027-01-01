@@ -1,14 +1,15 @@
 /** Plays one loop at a time and changes smoothly between circle counts. Keeps turning, silently, without sound. */
-import { SOUND } from '../config.js';
+import { SOUND, TONES } from '../config.js';
 import { createKeeper } from '../../../../shared/js/keeper.js';
 import { renderLoop } from './render.js';
 
 const wrap = (v, size) => ((v % size) + size) % size;
 
 export function createPlayer({ onState = () => {} } = {}) {
-  let out = null, spun = null, count = 1, playing = false, muted = false, clip = null, told = '';
+  let out = null, spun = null, count = 1, playing = false, muted = false, clip = null, told = '', tone = TONES[0];
   let voice = null; // {source, gain, origin}: origin is the context time at which its loop began
   let soon = 0, wall = 0, held = 0; // the loop began at `wall` on the page's clock; `held` is where it stands while paused
+  const MOST = 6e6; // samples kept, about 24 MB
   const cache = new Map(), seconds = () => performance.now() / 1000;
 
   const keeper = createKeeper({
@@ -21,12 +22,12 @@ export function createPlayer({ onState = () => {} } = {}) {
   function tell() { const s = `${playing}${keeper.needsTap}${muted}${Boolean(clip)}`; if (s !== told) { told = s; onState(); } }
 
   function bufferFor(ctx) {
-    const key = `${spun.tune.id}:${count}:${ctx.sampleRate}`;
+    const key = `${spun.tune.id}:${count}:${tone.id}:${ctx.sampleRate}`;
     if (!cache.has(key) || cache.get(key).spun !== spun) {
-      const data = renderLoop({ series: spun.series, count, notes: spun.tune.notes, seconds: loop(), tuned: spun.tuned(count), rate: ctx.sampleRate, sound: SOUND });
+      const data = renderLoop({ series: spun.series, count, notes: spun.tune.notes, seconds: loop(), tuned: spun.tuned(count), rate: ctx.sampleRate, sound: SOUND, harmonics: tone.harmonics });
       const buffer = ctx.createBuffer(1, data.length, ctx.sampleRate); buffer.getChannelData(0).set(data);
       cache.delete(key); cache.set(key, { spun, buffer });
-      if (cache.size > 8) cache.delete(cache.keys().next().value);
+      let held = 0; for (const [k, v] of [...cache].reverse()) { held += v.buffer.length; if (held > MOST && k !== key) cache.delete(k); }
     }
     return cache.get(key).buffer;
   }
@@ -72,6 +73,14 @@ export function createPlayer({ onState = () => {} } = {}) {
     },
     /** Change the tune. It starts from its beginning. */
     load(next, circles) { endClip(); if (keeper.ctx) hush(voice, SOUND.fade); voice = null; spun = next; count = circles; held = 0; wall = seconds(); if (playing && keeper.ctx) start(); },
+    /** Change how the same tune is played, without losing the place in it. */
+    swap(next, circles) {
+      const at = this.turn() * next.tune.seconds, old = voice; clearTimeout(soon);
+      voice = null; spun = next; count = circles; held = at; wall = seconds() - at; if (playing && keeper.ctx && old) { start(); hush(old, SOUND.crossfade); }
+    },
+    tone(next) { if (next === tone) return; tone = next; if (playing && voice && keeper.ctx) start(); },
+    /** Move to a place in the loop while paused. @param {number} turn 0 to 1 */
+    seek(turn) { if (!playing && spun) held = turn * loop(); },
     circles(n) {
       if (n === count) return; count = n; clearTimeout(soon);
       // A dragged slider asks for many counts. Only the one it rests on is worth computing.

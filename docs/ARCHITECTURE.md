@@ -301,22 +301,22 @@ games/eddy/src/
 - After changing anything it loads: `node shared/tools/stamp.mjs games/eddy`.
 - After changing sound: run `tools/listen/` (commands in each file's header).
 
-## Spintune (D-059 to D-062)
+## Spintune (D-059 to D-067)
 
 ```
 games/spintune/src/
-├── main.js            # the only wiring point: tabs, current game, explore, import draft
-├── config.js          # stages, points, sound, picture, import limits, worker version
+├── main.js            # the only wiring point: the tune on the bench, its circles, screens and history
+├── config.js          # first tune, sound, tones, settings, picture, import limits, worker version
 ├── storage.js         # the player's own tunes (localStorage), checked when read
-├── tune/              # pure: tunes.js (55 tunes, notation in its header), parse.js, spin.js (tune → circles + tuning)
-├── wave/              # pure: series.js (steps → circles → curve), tuning.js (notes in tune), scale.js (slider)
-├── game/quiz.js       # pure: rounds, choices, guesses, points
-├── audio/             # render.js (pure: one loop of samples), player.js (crossfades, pause, mute)
-├── import/            # pure: midi.js, melody.js (many notes → one line), stretch.js (cut a part). audio.js decodes; listen-worker.js runs Basic Pitch
-└── ui/                # stage.js (canvas), one module per screen, overview.js (file strip), icons.js
+├── tune/              # pure: tunes.js (55 tunes, notation in its header), parse.js, arrange.js (speed, key, part), search.js, spin.js (tune → circles + tuning)
+├── wave/              # pure: series.js (steps → circles → curve), tuning.js, scale.js (slider), axis.js (names and marks), view.js (pan, zoom, hit test)
+├── audio/             # render.js (pure: one loop of samples), player.js (crossfades, pause, mute, swap)
+├── import/            # pure: midi.js, melody.js, stretch.js. drafting.js runs a file through them; audio.js decodes; listen-worker.js runs Basic Pitch
+└── ui/                # stage.js (main picture), closeup.js (large circles), paint.js (shared drawing), sizes.js (chart + slider), waves.js, settings.js, circle-card.js, library.js, strip.js, importer.js, overview.js, icons.js
 ```
 
 - **Time:** a loop runs from turn 0 to 1. Picture and sound both read `series.js`, so they can't disagree.
+- **Changing a tune:** `arrange` then `spin` gives a new object. `player.load` starts it over, `player.swap` keeps the place. Nothing is changed in place.
 - After changing any file it loads: `node shared/tools/stamp.mjs games/spintune`. After changing `listen-worker.js`, put its new version in `IMPORT.worker` first. Tests check both.
 - `vendor/` is built by `tools/vendor.sh`. Never edit it by hand.
 

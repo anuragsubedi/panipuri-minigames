@@ -457,3 +457,27 @@ Keep branch Pages and .nojekyll (D-025). Static responses have no reliable Git r
 - **Date** 2026-12-30
 - **Decision (user):** The backend foreseen in D-022 is now deployed as `backline` with D1 `backline-db`. It is general-purpose, not only for panipuri. It starts bare: a health check, a key for `/v1/`, an empty database.
 - The site stays static on GitHub Pages. Using the backend from a game is a separate, approved step. Details: `CLAUDE.md` → "Backend: Backline".
+
+## D-064 · Spintune is a workbench, not a game
+
+- **Date** 2027-01-01
+- **Decision (user):** stop the guessing game and focus on how a melody comes apart. Rounds, points and the game code are gone (this ends the scoring part of D-060). The page opens on one tune.
+- The picture keeps one scale for a tune at every circle count, so the line can be seen closing in on the notes. Its side names real pitches, and the tune is moved by octaves before the circles are worked out, so the names match what is heard.
+- The size chart stands exactly over the slider and shares its axis.
+- Each screen is a step in the browser's history, so the phone's back gesture closes it.
+
+## D-065 · Spintune's tunes are grouped by kind of music
+
+- **Date** 2027-01-01
+- The film and video game packs made sense for guessing but not for browsing. Groups are now piano, orchestra, stage, folk, sing-alongs and nursery rhymes. Where a tune is known from stays in its `clue`, which search reads, so "Tetris" still finds Korobeiniki.
+- Each tune is drawn as a strip of punched paper made from its own notes.
+
+## D-066 · File pickers don't filter by type
+
+- **Date** 2027-01-01
+- On the user's iPhone, MP3 files were greyed out and MP4 was allowed. WebKit treats `accept="audio/*"` as video ([bug 242110](https://bugs.webkit.org/show_bug.cgi?id=242110), open). Spintune's picker has no `accept`, and the file is checked after it is chosen. A test keeps it that way.
+
+## D-067 · No YouTube import
+
+- **Date** 2027-01-01
+- **Decision (user):** parked. yt-dlp can't run in a Worker (Backline would need paid Containers), cloud addresses are often blocked, and it breaks YouTube's terms through the user's own account. Serving melodies of songs in copyright has the problem described in D-059.

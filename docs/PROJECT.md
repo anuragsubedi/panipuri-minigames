@@ -131,14 +131,15 @@ Shapes other than dots, colored distractors, timed streak mode, persistence.
 
 Both are open-ended, with no rounds, scores or difficulty levels. No uploads, accounts, or server processing. Photo tracing targets silhouettes and high contrast, with no semantic object recognition.
 
-## Spintune · name the tune from its circles
+## Spintune · take a melody apart into circles
 
-A melody drawn and played by turning circles. Spec: `docs/specs/games/spintune.md`.
+A toy, with no score. A melody is drawn and played by turning circles. Spec: `docs/specs/games/spintune.md`.
 
-- **Guess:** 5 tunes, 4 names each, from one of five packs, all of them, or your own. Circles go 1, 5, 12, 20, 40, 80, 300, worth 100, 90, 75, 60, 40, 25, 10. A wrong guess costs 15 and adds circles; three end the round. `?seed=` repeats a game.
-- **Explore:** any tune, 1 to 300 circles, with the real notes shown or hidden.
-- **My tunes:** a MIDI file or a recording, cut to 4 to 16 seconds and turned into circles on the device.
-- **Out of scope:** copyrighted tunes built in, accounts, uploads, sharing own tunes.
+- **Bench:** one tune, 1 to 300 circles, labelled pitch and time, the real notes, a chart of circle sizes, waves, and a build-up from one circle to all.
+- **Large view:** the circles alone, with pinch, drag and follow the pen. Any circle can be looked at and left out.
+- **Settings:** speed, key, octave, tone, and how much of the tune loops.
+- **Tunes:** 55 in six groups, with search. Your own from a MIDI file or a recording, cut to 4 to 16 seconds on the device.
+- **Out of scope:** a guessing game (D-064), copyrighted tunes built in, YouTube import (D-067), accounts.
 
 ## Clack · 3D domino room (early version)
 

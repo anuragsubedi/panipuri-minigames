@@ -1,14 +1,14 @@
-# Spintune — name the tune from its circles (game + toy)
+# Spintune — take a melody apart into circles (toy)
 
-> **Status:** v0.1 built and live (2026-12-30), waiting for the user's review · **Type:** game with a free-play mode
+> **Status:** v0.2 live (2027-01-01), waiting for the user's review · **Type:** toy
 
-**Pitch:** A tune starts as one turning circle. Add circles until you can name it. Fewer circles score more.
+**Pitch:** See and hear how turning circles add up to a melody, one circle at a time.
 
 ## Where it stands
 
-Everything below is built, except as listed here. Module map: `docs/ARCHITECTURE.md`. Decisions: D-059 to D-062.
+Everything below is built, except as listed here. Module map: `docs/ARCHITECTURE.md`. Decisions: D-059 to D-067.
 
-- **Not tested:** a real iPhone or any other phone, and nobody has judged it by ear.
+- **Not tested on a real phone:** v0.2. The user ran v0.1 on an iPhone.
 - **Not checked against a score:** Flight of the Bumblebee, Ride of the Valkyries, Swan Lake, Can-can, Take Me Out to the Ball Game, Mary Had a Little Lamb, and the second half of She'll Be Coming 'Round the Mountain. They were typed and re-read from memory.
 - **Bridal Chorus:** two sources differ by one note; ours follows the mfiles score.
 - **Not repeated:** the comparison with the user's screenshots (see below), because the images weren't available. The circle maths was checked against a separately written sampling calculation instead.
@@ -24,23 +24,22 @@ A melody is a step curve: time across, pitch up in semitones. Its Fourier series
 
 ## Design as built
 
-- **Modes:** Guess (5 rounds, 4 choices, `?seed=`) and Explore (pick any tune, slider 1 to 300 circles, show the notes).
-- **Stages:** 1, 5, 12, 20, 40, 80, 300 circles, worth 100, 90, 75, 60, 40, 25, 10. A wrong guess costs 15 and adds circles. Wrong choices come from the same pack and never from a tune's `like` list.
+- **Screens:** the bench (one tune and its circles), the large view of the circles, the list of tunes, and adding a tune from a file. v0.1 was a guessing game; the user asked to drop it (D-064).
 - **Picture:** circles on the left; the pen's height feeds a curve that rolls away to the right. Own look: don't copy the video's layout, wording or branding (D-006).
-- **Sound:** compute one loop into an AudioBuffer for each circle count and crossfade between them. It loops exactly, is pure and testable in Node, and avoids Safari's pitch automation. Fade note attacks in as pitches become right, otherwise the rhythm gives the tune away at one circle.
+- **Sound:** compute one loop into an AudioBuffer for each circle count and crossfade between them. It loops exactly, is pure and testable in Node, and avoids Safari's pitch automation. Note attacks fade in as pitches become right.
 - `keeper.js`, from Eddy, handles stuck iPhone audio (D-049). It now lives in `shared/js/`.
 - Use `shared/tools/stamp.mjs` and `shared/js/fresh.js` as Eddy does. Place the hub tile next to LoopSketch.
 
 ## Your own tunes (the user asked for this)
 
-- Load a `.mid`, or an MP3 or other audio file. Pick the start of a stretch of about 12 seconds, because the user wants the most recognisable part. Name it; it joins the quiz as "My tunes". Everything stays on the device (`localStorage`).
+- Load a `.mid`, or an MP3 or other audio file. Pick the start of a stretch of about 12 seconds, because the user wants the most recognisable part. Name it; it joins the list under "Your own tunes". Everything stays on the device (`localStorage`).
 - Audio to notes: Spotify's Basic Pitch (Apache-2.0). `tools/vendor.sh` writes `vendor/`: about 820 KB of script (208 KB gzipped) and a 0.9 MB model. It runs in a worker. Load it only when someone picks an audio file.
 - Input must be mono at 22,050 Hz (`OfflineAudioContext`). Then reduce to one line: loudest and highest note, favouring small steps. Full mixes will be rough; say so in the interface.
 - This is an approved exception to "no dependencies". Recorded as D-062.
 
 ## Songs
 
-Built-in tunes are traditional or were published before 1929, typed by hand, because the site and repo are public. The user first asked for modern songs and film and game scores, and suggested taking MIDIs from the web. That was declined: those melodies are copyrighted. So "modern" became Old favourites, and the film and game packs use old tunes that became famous there. Players add anything else from their own files.
+Built-in tunes are traditional or were published before 1929, typed by hand, because the site and repo are public. The user first asked for modern songs and film and game scores, and suggested taking MIDIs from the web. That was declined: those melodies are copyrighted. Old tunes that became famous again in films and games are found by search. Players add anything else from their own files.
 
 **Notes:** compared by pitch order with Mutopia, Nottingham, thesession.org, mfiles or the scores on Wikipedia, allowing for ornaments, except those listed under "Where it stands". The film and game links in `clue` were looked up too. The one exception is Eternal Sonata, where the game's Chopin story is confirmed but not its use of this exact Nocturne.
 

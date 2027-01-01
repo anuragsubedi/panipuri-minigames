@@ -15,7 +15,7 @@ export function importScreen({ draft, bars, on }) {
   const start = el('input', { attrs: { type: 'range', id: 'start', min: 0, max: Math.max(0, draft.seconds - IMPORT.shortest), step: 0.1, value: draft.start }, on: { input: () => slide() } });
   const length = el('input', { attrs: { type: 'range', id: 'length', min: Math.min(IMPORT.shortest, draft.seconds), max: Math.min(IMPORT.longest, draft.seconds), step: 0.5, value: draft.length }, on: { input: () => { on.length(Number(length.value)); refresh(); } } });
   const startText = el('output'), lengthText = el('output'), note = el('p', { class: 'message message--calm', attrs: { role: 'status' } });
-  const save = el('button', { class: 'btn btn--primary', text: 'Save', attrs: { type: 'button' }, on: { click: on.save } });
+  const save = el('button', { class: 'btn btn--primary', text: 'Save and open', attrs: { type: 'button' }, on: { click: on.save } });
   const clip = el('button', { class: 'btn btn--ghost', attrs: { type: 'button' }, on: { click: on.clip } });
   const convert = el('button', { class: 'btn btn--primary', attrs: { type: 'button' }, on: { click: on.convert } });
   const after = el('div', { class: 'after' }, [el('p', { class: 'read' }), el('label', { class: 'field', attrs: { for: 'name' } }, [el('span', { class: 'field__name', text: 'Name' }), name])]);
@@ -31,7 +31,7 @@ export function importScreen({ draft, bars, on }) {
     for (const c of [start, length, clip]) c.disabled = draft.busy !== null; strip.node.inert = draft.busy !== null;
   }
   const part = draft.parts?.length > 1 && el('label', { class: 'field', attrs: { for: 'part' } }, [el('span', { class: 'field__name', text: 'Part' }),
-    el('select', { attrs: { id: 'part' }, on: { change: (e) => { on.part(Number(e.target.value)); refresh(); } } }, draft.parts.map((p, i) => el('option', { text: p.name, attrs: { value: i, ...(i === draft.part ? { selected: '' } : {}) } })))]);
+    el('select', { class: 'pick', attrs: { id: 'part' }, on: { change: (e) => { on.part(Number(e.target.value)); refresh(); } } }, draft.parts.map((p, i) => el('option', { text: p.name, attrs: { value: i, ...(i === draft.part ? { selected: '' } : {}) } })))]);
   const node = el('div', { class: 'import' }, [
     el('div', { class: 'import__head' }, [el('h1', { class: 'title', text: 'Pick the best part' }), el('button', { class: 'quiet', text: 'Cancel', attrs: { type: 'button' }, on: { click: on.cancel } })]),
     strip.node,

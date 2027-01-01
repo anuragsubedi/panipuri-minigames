@@ -60,3 +60,12 @@ export function armsAt({ r, phase }, count, turn) {
   }
   return { arms, x, y };
 }
+
+/** The closed line the pen draws in one loop, in semitones from the middle. @returns {{x: number, y: number}[]} */
+export function pathOf(series, count, size) {
+  const up = curveOf({ ...series, centre: 0 }, count, size), across = curveOf({ ...series, centre: 0, phase: series.phase.map((p) => p + Math.PI / 2) }, count, size);
+  return Array.from(up, (y, i) => ({ x: across[i], y }));
+}
+
+/** The same circles with some left out. They keep their numbers and turn with no size. @param {Set<number>} out circles, from 1 */
+export const without = (series, out) => ({ ...series, r: series.r.map((r, i) => (out.has(i + 1) ? 0 : r)) });

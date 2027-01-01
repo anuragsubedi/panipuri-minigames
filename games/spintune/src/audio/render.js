@@ -8,14 +8,6 @@ function tableOf(harmonics) {
   return t;
 }
 
-/** Octaves to move a tune by, so that it can be heard on a phone. */
-export function octaveShift(centre, [low, high]) {
-  let shift = 0;
-  while (centre + shift < low) shift += 12;
-  while (centre + shift > high) shift -= 12;
-  return shift;
-}
-
 /**
  * How loud the tone is at each point. While the notes are out of tune the tone is one even glide. As they come
  * right they get their own attack, so the rhythm isn't given away before the tune.
@@ -40,15 +32,14 @@ export function shapeOf({ notes, seconds, tuned, points, sound }) {
 }
 
 /**
- * @param {{series: object, count: number, notes: object[], seconds: number, tuned: number[], rate: number, sound: object}} p
+ * @param {{series: object, count: number, notes: object[], seconds: number, tuned: number[], rate: number, sound: object, harmonics: number[]}} p
  * @returns {Float32Array} one loop
  */
-export function renderLoop({ series, count, notes, seconds, tuned, rate, sound }) {
-  const size = Math.round(seconds * rate), points = Math.round(size / sound.step), table = tableOf(sound.harmonics);
+export function renderLoop({ series, count, notes, seconds, tuned, rate, sound, harmonics }) {
+  const size = Math.round(seconds * rate), points = Math.round(size / sound.step), table = tableOf(harmonics);
   const curve = curveOf(series, count, points), env = shapeOf({ notes, seconds, tuned, points, sound });
-  const shift = octaveShift(series.centre, sound.comfort);
   const speed = new Float64Array(points + 1); // cycles per sample
-  for (let k = 0; k < points; k++) speed[k] = (440 * 2 ** ((curve[k] + shift - 69) / 12)) / rate;
+  for (let k = 0; k < points; k++) speed[k] = (440 * 2 ** ((curve[k] - 69) / 12)) / rate;
   speed[points] = speed[0];
   // The loop must hold a whole number of cycles. The correction is under a thousandth of a semitone.
   let total = 0;
