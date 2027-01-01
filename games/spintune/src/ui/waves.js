@@ -1,7 +1,7 @@
 /** The circles as waves: the first few one under another, each with the sum so far, then all of them together. */
 import { PICTURE } from '../config.js';
 import { curveOf } from '../wave/series.js';
-import { colorsOf, fitCanvas } from './paint.js';
+import { watchColors, fitCanvas } from './paint.js';
 import { el } from '../../../../shared/js/dom.js';
 
 const POINTS = 360, TEXT = 30;
@@ -21,7 +21,7 @@ export function wavesPanel({ onPick }) {
   }
   function trace(g, values, x, y) { g.beginPath(); for (let i = 0; i <= values.length; i++) g.lineTo(x(i / values.length), y(values[i % values.length])); g.stroke(); }
   function paint() {
-    if (!scene || !canvas.isConnected) return; const now = `${scene.count}:${shown()}`; if (key !== now || lines.spun !== scene.spun) { key = now; build(); lines.spun = scene.spun; }
+    if (!scene || !canvas.isConnected || !(colors = read())) return; const now = `${scene.count}:${shown()}`; if (key !== now || lines.spun !== scene.spun) { key = now; build(); lines.spun = scene.spun; }
     size ??= fitCanvas(canvas); const { g, w } = size; if (!w) { size = null; return; }
     const { spun, turn, picked } = scene, reach = spun.high - spun.low + 3, x = (t) => TEXT + t * (w - TEXT); g.clearRect(0, 0, w, 9999); g.lineJoin = 'round'; g.font = colors.font; g.textBaseline = 'middle'; g.textAlign = 'left';
     lines.forEach((l, i) => {
@@ -33,8 +33,7 @@ export function wavesPanel({ onPick }) {
     g.fillStyle = colors.pen; g.fillRect(x(turn) - 0.75, 0, 1.5, rows.length * rowTall + sumTall);
   }
   canvas.addEventListener('click', (e) => { const n = rows[Math.floor((e.clientY - canvas.getBoundingClientRect().top) / rowTall)]; if (n) onPick(n); });
-  new ResizeObserver(() => { size = null; paint(); }).observe(canvas); const look = () => { colors = colorsOf(canvas); paint(); };
-  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', look); requestAnimationFrame(look);
+  new ResizeObserver(() => { size = null; paint(); }).observe(canvas); const read = watchColors(canvas, paint);
   return {
     node: el('div', { class: 'waves' }, [el('p', { class: 'hint', text: 'A turning circle seen from the side is a wave. Each row is one circle over one loop. The faint line is the sum so far, and the last row adds every circle that is turning.' }), canvas]),
     /** @param {{spun: object, count: number, turn: number, picked: number | null}} next count is whole here */

@@ -3,14 +3,14 @@ import { PICTURE } from '../config.js';
 import { armsAt, pathOf, pitchAt } from '../wave/series.js';
 import { noteName, pitchTicks } from '../wave/axis.js';
 import { fitView, hitCircle, toScreen, toWorld, zoomAt } from '../wave/view.js';
-import { colorsOf, dot, drawArms, fitCanvas, pitchLines } from './paint.js';
+import { watchColors, dot, drawArms, fitCanvas, pitchLines } from './paint.js';
 
 /** @param {HTMLCanvasElement} canvas @param {{onPick: (circle: number | null) => void, onView: () => void}} on */
 export function createCloseup(canvas, { onPick, onView }) {
   let g, w = 0, h = 0, colors = {}, view = null, home = null, tune = null, scene = null, follow = false, framing = true, path = null, pathKey = '', moved = 0;
   const fingers = new Map(), limits = () => PICTURE.zoom.map((z) => z * home.k);
-  const look = () => { colors = colorsOf(canvas); }, size = () => { ({ g, w, h } = fitCanvas(canvas)); home = null; framing = true; };
-  new ResizeObserver(size).observe(canvas); matchMedia('(prefers-color-scheme: dark)').addEventListener('change', look);
+  const read = watchColors(canvas, () => {}), size = () => { ({ g, w, h } = fitCanvas(canvas)); home = null; framing = true; };
+  new ResizeObserver(size).observe(canvas);
 
   /** The view that holds every turning circle. It is kept while circles come and go, until someone moves the picture. */
   function whole(spun, count) { const r = spun.whole.r[0]; return fitView([...pathOf(spun.series, count, 256), { x: -r, y: -r }, { x: r, y: r }], w, h, 52); }
@@ -38,13 +38,13 @@ export function createCloseup(canvas, { onPick, onView }) {
   });
 
   return {
-    open() { size(); look(); follow = false; tune = null; fingers.clear(); },
+    open() { size(); follow = false; tune = null; fingers.clear(); },
     zoom, get following() { return follow; },
     follow(on) { follow = on; framing = false; if (on && view.k < home.k * 3) view = { ...view, k: home.k * 3 }; onView(); },
     fit() { follow = false; framing = true; onView(); },
     /** @param {{spun: object, count: number, turn: number, picked: number | null}} next */
     draw(next) {
-      scene = next; const { spun, count, turn, picked } = next; if (!w || !spun) return;
+      scene = next; const { spun, count, turn, picked } = next; colors = read(); if (!w || !spun || !colors) return;
       const n = Math.round(count), key = String(n), first = !home || tune !== spun.tune; tune = spun.tune;
       if (pathKey !== key || path?.spun !== spun || first) {
         home = whole(spun, n); if (first) view = { ...home }; path = { spun, points: pathOf(spun.series, n, Math.min(4096, 256 + 24 * n)) }; pathKey = key;

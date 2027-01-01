@@ -186,3 +186,4 @@ All seven apps share touch handling and a browser-zoom link in help. Phase and O
 
 - From the user's feedback after trying v0.1 on an iPhone: labelled axes, a large zoomable view of the circles, settings, no more guessing, a browsable and searchable list of tunes, and the MP3 picker fix.
 - YouTube import looked into and parked (D-067).
+- v0.2 came out black on the user's iPhone: the main picture read its colours once, before the stylesheet had arrived. Every Spintune canvas now uses `watchColors` in `ui/paint.js`, which reads again until the colours are there. Reproduced and checked in Chromium by delaying the stylesheets; not yet confirmed on the phone. Orbit reads its theme once at start too, so it could have the same fault.

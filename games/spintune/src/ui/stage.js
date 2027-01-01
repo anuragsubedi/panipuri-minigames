@@ -3,16 +3,15 @@ import { MAX_CIRCLES, PICTURE } from '../config.js';
 import { armsAt, curveOf, pathOf } from '../wave/series.js';
 import { isRight } from '../wave/tuning.js';
 import { pitchTicks, timeStep } from '../wave/axis.js';
-import { colorsOf, dot, drawArms, fitCanvas, pitchLines } from './paint.js';
+import { dot, drawArms, fitCanvas, pitchLines, watchColors } from './paint.js';
 
 const TOP = 10, BOTTOM = 24, NAMES = 38;
 
 /** @param {HTMLCanvasElement} canvas */
 export function createStage(canvas) {
   let g, w = 0, h = 0, colors = {}, fit = null, table = null, tableKey = '', last = '';
-  const look = () => { colors = colorsOf(canvas); last = ''; }, size = () => { ({ g, w, h } = fitCanvas(canvas)); fit = null; last = ''; };
-  new ResizeObserver(size).observe(canvas); size(); look();
-  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', look);
+  const read = watchColors(canvas, () => { last = ''; }), size = () => { ({ g, w, h } = fitCanvas(canvas)); fit = null; last = ''; };
+  new ResizeObserver(size).observe(canvas); size();
 
   /** One scale for every number of circles, so that the line can be seen closing in on the notes. */
   function measure(spun) {
@@ -44,6 +43,7 @@ export function createStage(canvas) {
   return {
     /** @param {{spun: object, count: number, turn: number, notes: boolean, picked: number | null}} p count may be between two numbers while circles grow in */
     draw({ spun, count, turn, notes, picked }) {
+      colors = read(); if (!colors) return;
       if (!w || !spun) return;
       const key = `${count}:${turn}:${notes}:${picked}`; if (key === last && fit?.spun === spun) return; last = key;
       if (tableKey !== String(count) || fit?.spun !== spun) { table = curveOf(spun.series, count, PICTURE.table); tableKey = String(count); if (fit?.spun !== spun) measure(spun); }

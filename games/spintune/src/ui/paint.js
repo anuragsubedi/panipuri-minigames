@@ -3,8 +3,19 @@ import { noteName } from '../wave/axis.js';
 
 const NAMES = ['paper', 'edge', 'ring', 'arm', 'pen', 'line', 'punch', 'hit', 'grid', 'text'];
 
-/** The colours of the picture, from the stylesheet. Call again when light and dark change. */
-export function colorsOf(node) { const css = getComputedStyle(node); return { ...Object.fromEntries(NAMES.map((n) => [n, css.getPropertyValue(`--s-${n}`).trim()])), font: `600 11px ${css.fontFamily}` }; }
+/**
+ * Keeps a canvas in the page's colours. iPhones can run scripts before the stylesheet has arrived, so colours are
+ * read again until they are there, once more when the page has loaded, and when light and dark change.
+ * @param {HTMLElement} node @param {() => void} repaint called when what was drawn is out of date
+ * @returns {() => object | null} the colours, or null while there are none: draw nothing then
+ */
+export function watchColors(node, repaint) {
+  let colors = null; const again = () => { colors = null; repaint(); };
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', again);
+  if (document.readyState !== 'complete') window.addEventListener('load', again, { once: true });
+  return () => { if (!colors) { const now = colorsOf(node); if (now.paper) colors = now; } return colors; };
+}
+function colorsOf(node) { const css = getComputedStyle(node); return { ...Object.fromEntries(NAMES.map((n) => [n, css.getPropertyValue(`--s-${n}`).trim()])), font: `600 11px ${css.fontFamily}` }; }
 
 /** Matches a canvas to its size on the page. @returns {{g: CanvasRenderingContext2D, w: number, h: number}} */
 export function fitCanvas(canvas) {

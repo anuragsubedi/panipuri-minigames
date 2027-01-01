@@ -1,7 +1,7 @@
 /** How big each circle is, drawn over the slider: a bar stands exactly above the slider's place for that circle. */
 import { MAX_CIRCLES } from '../config.js';
 import { SLIDER, circlesAt, sliderAt } from '../wave/scale.js';
-import { fitCanvas, colorsOf } from './paint.js';
+import { fitCanvas, watchColors } from './paint.js';
 import { el } from '../../../../shared/js/dom.js';
 
 /** Half the slider's thumb, which keeps it from reaching the very ends. */
@@ -15,7 +15,7 @@ export function sizesControl({ onCount, onPick }) {
   const step = (by, text, label) => el('button', { class: 'step', text, attrs: { type: 'button', 'aria-label': label }, on: { click: () => onCount(Math.max(1, Math.min(MAX_CIRCLES, count + by))) } });
   const most = el('span');
   function paint() {
-    if (!spun) return; const { g, w, h } = fitCanvas(canvas); if (!w) return;
+    if (!spun || !(colors = read())) return; const { g, w, h } = fitCanvas(canvas); if (!w) return;
     const room = w - 2 * THUMB, at = (n) => THUMB + Math.max(0, sliderAt(n, MAX_CIRCLES) / SLIDER) * room, r = spun.whole.r, top = Math.max(...r);
     g.clearRect(0, 0, w, h); g.fillStyle = colors.grid; g.fillRect(THUMB, h - 1, room, 1);
     for (let n = 1; n <= MAX_CIRCLES; n++) {
@@ -26,13 +26,12 @@ export function sizesControl({ onCount, onPick }) {
     g.globalAlpha = 1;
   }
   canvas.addEventListener('click', (e) => { const b = canvas.getBoundingClientRect(); onPick(circlesAt(((e.clientX - b.left - THUMB) / (b.width - 2 * THUMB)) * SLIDER, MAX_CIRCLES)); });
-  new ResizeObserver(paint).observe(canvas); const look = () => { colors = colorsOf(canvas); paint(); };
-  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', look);
+  new ResizeObserver(paint).observe(canvas); const read = watchColors(canvas, paint);
   const node = el('div', { class: 'sizes' }, [
     el('p', { class: 'sizes__title' }, [el('span', { text: 'Size of each circle' }), most]),
     canvas, step(-1, '−', 'One circle fewer'), slider, step(1, '+', 'One circle more'),
   ]);
-  requestAnimationFrame(look);
+  requestAnimationFrame(paint);
   return {
     node,
     show(next) {
